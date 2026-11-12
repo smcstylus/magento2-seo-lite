@@ -1,0 +1,45 @@
+<?php
+/**
+ * SMCstylus_SeoLite – Legacy cleanup summary (read-only).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+declare(strict_types=1);
+
+/** @var \SMCstylus\SeoLite\Block\Adminhtml\System\Config\LegacyCleanup $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$summary = $block->getSummary();
+?>
+<?php if ($summary === null): ?>
+    <p><?= $escaper->escapeHtml(__('The cleanup has not run yet.')) ?></p>
+<?php else: ?>
+    <?php if (!empty($summary['removed'])): ?>
+        <table class="admin__table-secondary">
+            <thead>
+            <tr>
+                <th><?= $escaper->escapeHtml(__('Removed attribute')) ?></th>
+                <th><?= $escaper->escapeHtml(__('Entity')) ?></th>
+                <th><?= $escaper->escapeHtml(__('Values')) ?></th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($summary['removed'] as $row): ?>
+                <tr>
+                    <td><code><?= $escaper->escapeHtml($row['code'] ?? '') ?></code></td>
+                    <td><?= $escaper->escapeHtml(str_replace('catalog_', '', (string)($row['entity'] ?? ''))) ?></td>
+                    <td><?= $escaper->escapeHtml((string)($row['values'] ?? 0)) ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php else: ?>
+        <p><?= $escaper->escapeHtml(__('No legacy SEO attributes were found.')) ?></p>
+    <?php endif; ?>
+    <?php if (!empty($summary['skipped'])): ?>
+        <p><strong><?= $escaper->escapeHtml((string)$summary['skipped']) ?></strong></p>
+    <?php endif; ?>
+    <p class="note"><?= $escaper->escapeHtml(__('Cleanup ran on %1.', (string)($summary['date'] ?? ''))) ?></p>
+<?php endif; ?>

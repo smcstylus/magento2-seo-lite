@@ -1,0 +1,143 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – Audit listing.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">smcstylus_seolite_audit_listing.smcstylus_seolite_audit_listing_data_source</item>
+            <item name="deps" xsi:type="string">smcstylus_seolite_audit_listing.smcstylus_seolite_audit_listing_data_source</item>
+        </item>
+        <item name="spinner" xsi:type="string">smcstylus_seolite_audit_columns</item>
+        <item name="aclResource" xsi:type="string">SMCstylus_SeoLite::audit</item>
+    </argument>
+    <dataSource name="smcstylus_seolite_audit_listing_data_source">
+        <argument name="dataProvider" xsi:type="configurableObject">
+            <argument name="class" xsi:type="string">SMCstylus\SeoLite\Ui\DataProvider\AuditDataProvider</argument>
+            <argument name="name" xsi:type="string">smcstylus_seolite_audit_listing_data_source</argument>
+            <argument name="primaryFieldName" xsi:type="string">audit_id</argument>
+            <argument name="requestFieldName" xsi:type="string">id</argument>
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="aclResource" xsi:type="string">SMCstylus_SeoLite::audit</item>
+                    <item name="component" xsi:type="string">Magento_Ui/js/grid/provider</item>
+                    <item name="update_url" xsi:type="url" path="mui/index/render"/>
+                    <item name="storageConfig" xsi:type="array">
+                        <item name="indexField" xsi:type="string">audit_id</item>
+                    </item>
+                </item>
+            </argument>
+        </argument>
+        <argument name="data" xsi:type="array">
+            <item name="js_config" xsi:type="array">
+                <item name="component" xsi:type="string">Magento_Ui/js/grid/provider</item>
+            </item>
+        </argument>
+    </dataSource>
+    <container name="audit_summary">
+        <argument name="data" xsi:type="array">
+            <item name="config" xsi:type="array">
+                <item name="component" xsi:type="string">SMCstylus_SeoLite/js/audit-summary</item>
+                <item name="rebuildUrl" xsi:type="url" path="smcseolite/audit/rebuild"/>
+                <item name="filtersName" xsi:type="string">smcstylus_seolite_audit_listing.smcstylus_seolite_audit_listing.listing_top.listing_filters</item>
+            </item>
+        </argument>
+    </container>
+    <listingToolbar name="listing_top">
+        <argument name="data" xsi:type="array">
+            <item name="config" xsi:type="array">
+                <item name="sticky" xsi:type="boolean">true</item>
+            </item>
+        </argument>
+        <bookmark name="bookmarks"/>
+        <columnsControls name="columns_controls"/>
+        <filters name="listing_filters"/>
+        <massaction name="listing_massaction">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="component" xsi:type="string">SMCstylus_SeoLite/js/audit-massaction</item>
+                </item>
+            </argument>
+            <!-- Visible but inert: AI drafts arrive in a later release. The JS swallows the click. -->
+            <action name="ai_drafts_later">
+                <settings>
+                    <type>ai_drafts_later</type>
+                    <label translate="true">Generate missing with AI (drafts) - later</label>
+                    <url path="smcseolite/audit/index"/>
+                </settings>
+            </action>
+        </massaction>
+        <paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="smcstylus_seolite_audit_columns">
+        <selectionsColumn name="ids">
+            <settings>
+                <indexField>audit_id</indexField>
+            </settings>
+        </selectionsColumn>
+        <column name="entity_type" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <options class="SMCstylus\SeoLite\Ui\Audit\EntityOptions"/>
+                <label translate="true">Entity</label>
+                <sortable>false</sortable>
+            </settings>
+        </column>
+        <column name="name">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="filter" xsi:type="string">text</item>
+                    <item name="sortOrder" xsi:type="number">20</item>
+                    <item name="label" xsi:type="string" translate="true">Name</item>
+                </item>
+            </argument>
+        </column>
+        <column name="store_id" component="Magento_Ui/js/grid/columns/select">
+            <settings>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <options class="SMCstylus\SeoLite\Ui\Audit\StoreOptions"/>
+                <label translate="true">Store view</label>
+                <sortable>false</sortable>
+            </settings>
+        </column>
+        <column name="problems">
+            <settings>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <options class="SMCstylus\SeoLite\Ui\Audit\ProblemOptions"/>
+                <label translate="true">Problems</label>
+                <sortable>false</sortable>
+                <bodyTmpl>ui/grid/cells/html</bodyTmpl>
+            </settings>
+        </column>
+        <column name="value">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="bodyTmpl" xsi:type="string">ui/grid/cells/html</item>
+                    <item name="sortable" xsi:type="boolean">false</item>
+                    <item name="sortOrder" xsi:type="number">50</item>
+                    <item name="label" xsi:type="string" translate="true">Current value</item>
+                </item>
+            </argument>
+        </column>
+        <column name="actions">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="bodyTmpl" xsi:type="string">ui/grid/cells/html</item>
+                    <item name="sortable" xsi:type="boolean">false</item>
+                    <item name="sortOrder" xsi:type="number">60</item>
+                    <item name="label" xsi:type="string" translate="true">Action</item>
+                </item>
+            </argument>
+        </column>
+    </columns>
+</listing>

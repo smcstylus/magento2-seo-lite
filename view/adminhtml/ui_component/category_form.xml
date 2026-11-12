@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – "SMCstylus SEO" panel in the category form.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<!--
+    The native SEO fields are declared again here with the same names, so the category data provider gives them the
+    attribute meta and the data. Ui\DataProvider\Category\SeoPanelPlugin keeps only one of the two fieldsets alive
+    (componentDisabled) and adds the SMC fields and the panel config.
+-->
+<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <fieldset name="smcstylus_seo" sortOrder="31">
+        <settings>
+            <collapsible>true</collapsible>
+            <label translate="true">SMCstylus SEO</label>
+        </settings>
+        <container name="url_key_group" component="Magento_Ui/js/form/components/group" sortOrder="120">
+            <argument name="data" xsi:type="array">
+                <item name="type" xsi:type="string">group</item>
+                <item name="config" xsi:type="array">
+                    <item name="required" xsi:type="boolean">false</item>
+                </item>
+            </argument>
+            <field name="url_key" sortOrder="10" formElement="input">
+                <argument name="data" xsi:type="array">
+                    <item name="config" xsi:type="array">
+                        <item name="source" xsi:type="string">category</item>
+                    </item>
+                </argument>
+                <settings>
+                    <label translate="true">URL key</label>
+                </settings>
+            </field>
+            <field name="url_key_create_redirect" component="Magento_Catalog/js/components/url-key-handle-changes" sortOrder="15" formElement="checkbox">
+                <settings>
+                    <dataType>boolean</dataType>
+                </settings>
+                <formElements>
+                    <checkbox>
+                        <settings>
+                            <description translate="true">Create Permanent Redirect for old URL</description>
+                            <valueMap>
+                                <map name="false" xsi:type="number">0</map>
+                            </valueMap>
+                        </settings>
+                    </checkbox>
+                </formElements>
+            </field>
+        </container>
+        <field name="meta_title" sortOrder="130" formElement="input">
+            <settings>
+                <dataType>string</dataType>
+                <label translate="true">SEO title</label>
+            </settings>
+        </field>
+        <field name="meta_keywords" sortOrder="140" formElement="textarea">
+            <settings>
+                <dataType>string</dataType>
+                <label translate="true">Meta keywords</label>
+            </settings>
+        </field>
+        <field name="meta_description" sortOrder="150" formElement="textarea">
+            <settings>
+                <dataType>string</dataType>
+                <label translate="true">Meta description</label>
+            </settings>
+        </field>
+    </fieldset>
+</form>

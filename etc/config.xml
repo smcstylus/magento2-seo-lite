@@ -1,0 +1,87 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – Default Configuration.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <smc_seolite>
+            <general>
+                <enabled>0</enabled>
+                <separator>|</separator>
+                <suffix></suffix>
+                <add_suffix_when_missing>0</add_suffix_when_missing>
+            </general>
+            <panel>
+                <product>1</product>
+                <category>1</category>
+                <cms>1</cms>
+                <blog_post>1</blog_post>
+                <blog_category>1</blog_category>
+                <blog_tag>0</blog_tag>
+                <blog_topic>0</blog_topic>
+            </panel>
+            <templates>
+                <product_title>{name}</product_title>
+                <product_description>{short_description}</product_description>
+                <category_title>{name}</category_title>
+                <category_description>{name} - {store}</category_description>
+                <cms_title>{name}</cms_title>
+                <cms_description></cms_description>
+                <blog_post_title>{name}</blog_post_title>
+                <blog_post_description></blog_post_description>
+            </templates>
+            <robots>
+                <search_noindex>1</search_noindex>
+                <filtered_noindex>0</filtered_noindex>
+                <pagination_noindex_after>0</pagination_noindex_after>
+            </robots>
+            <hreflang>
+                <enabled>1</enabled>
+                <match_cms_by_identifier>1</match_cms_by_identifier>
+            </hreflang>
+            <schema>
+                <organization>1</organization>
+                <website>1</website>
+                <product>1</product>
+                <breadcrumb>1</breadcrumb>
+                <blog_posting>1</blog_posting>
+            </schema>
+            <product>
+                <brand_attribute>brand</brand_attribute>
+                <brand_fallback></brand_fallback>
+                <always_seolite_brand>0</always_seolite_brand>
+                <item_condition>new</item_condition>
+            </product>
+            <unit_price>
+                <enabled>0</enabled>
+                <unit_code>MTK</unit_code>
+            </unit_price>
+            <shipping>
+                <enabled>1</enabled>
+                <handling_min>1</handling_min>
+                <handling_max>2</handling_max>
+            </shipping>
+            <returns>
+                <enabled>0</enabled>
+                <days>14</days>
+                <fees>customer</fees>
+                <method>mail</method>
+            </returns>
+            <verification>
+                <enabled>0</enabled>
+            </verification>
+            <ai>
+                <reasoning>off</reasoning>
+                <agents>{"agent_1":{"name":"Balanced SEO","instructions":"Write a clear, natural title and description that include the focus keyphrase once. No exaggerated claims, no all caps.","tone":"neutral","max_title":"60","max_description":"160"},"agent_2":{"name":"Sales","instructions":"Lead with the benefit and one concrete fact (format, delivery time, sample). End the description with a soft call to action.","tone":"persuasive","max_title":"60","max_description":"160"},"agent_3":{"name":"Technical","instructions":"Prioritise material, dimensions, fire class and use (interior or exterior). Keep the language precise and factual.","tone":"technical","max_title":"60","max_description":"160"}}</agents>
+            </ai>
+        </smc_seolite>
+    </default>
+</config>

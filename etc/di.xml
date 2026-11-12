@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – DI Configuration.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- Grid data source: global, never in adminhtml/di.xml (compiled, an area array replaces the global one) -->
+    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
+        <arguments>
+            <argument name="collections" xsi:type="array">
+                <item name="smcstylus_seolite_audit_listing_data_source" xsi:type="string">SMCstylus\SeoLite\Ui\DataProvider\AuditSearchResult</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

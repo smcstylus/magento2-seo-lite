@@ -1,0 +1,18 @@
+<?php
+/**
+ * SMCstylus_SeoLite – the "SMCstylus SEO" panel inside a classic admin form.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+
+/** @var \SMCstylus\SeoLite\Block\Adminhtml\Panel $block */
+?>
+<div class="smc-seolite-classic" data-bind="scope: '<?= /* @noEscape */ \SMCstylus\SeoLite\Block\Adminhtml\Panel::NAME ?>'">
+    <!-- ko template: getTemplate() --><!-- /ko -->
+</div>
+<script type="text/x-magento-init">
+    {"*": {"Magento_Ui/js/core/app": <?= /* @noEscape */ $block->getJsLayout() ?>}}
+</script>

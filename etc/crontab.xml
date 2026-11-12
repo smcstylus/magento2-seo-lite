@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – Cron Jobs.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="smcstylus_seolite_audit_rebuild" instance="SMCstylus\SeoLite\Cron\AuditRebuild" method="execute">
+            <schedule>40 2 * * *</schedule>
+        </job>
+    </group>
+</config>

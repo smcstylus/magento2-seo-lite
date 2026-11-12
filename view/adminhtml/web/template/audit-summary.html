@@ -1,0 +1,26 @@
+<!--
+/**
+ * SMCstylus_SeoLite – summary line above the audit grid: problem chips, last rebuild, Rebuild button.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<div class="smc-audit-summary">
+    <div class="smc-audit-bar">
+        <span class="sub" data-bind="text: last"></span>
+        <button type="button" class="action-default primary" data-bind="click: rebuild, disable: busy">
+            <span data-bind="text: buttonLabel"></span>
+        </button>
+    </div>
+    <div class="message message-error" data-bind="visible: error, text: error"></div>
+    <div class="smc-audit-chips" data-bind="foreach: chips">
+        <span class="smc-audit-chip" role="button" tabindex="0"
+              data-bind="css: cls, click: $parent.pick.bind($parent), event: {keydown: function (d, e) { if (e.key === 'Enter') { $parent.pick(d); } return true; }}">
+            <b data-bind="text: count"></b><span data-bind="text: label"></span>
+        </span>
+    </div>
+    <p class="smc-audit-note" data-bind="i18n: 'Counts come from a full rebuild (button, or the nightly cron at 02:40), not from each save. Missing title / description means the native field is empty for that store view, whatever the fallback template would show. Length and duplicate checks use the value the storefront shows; {category} and {brand} are resolved, but a row whose template uses {price} is marked approx. and is not checked for length or duplicates.'"></p>
+</div>

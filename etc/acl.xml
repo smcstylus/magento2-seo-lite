@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – ACL Configuration.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="SMCstylus_MainCore::root" title="SMCstylus Modules" sortOrder="800">
+                    <resource id="SMCstylus_SeoLite::seo" title="SEO" sortOrder="400">
+                        <resource id="SMCstylus_SeoLite::settings" title="Settings" sortOrder="10"/>
+                        <resource id="SMCstylus_SeoLite::audit" title="Audit" sortOrder="20"/>
+                        <resource id="SMCstylus_SeoLite::panel" title="AI in the SMCstylus SEO panel" sortOrder="30"/>
+                        <resource id="SMCstylus_SeoLite::help" title="Help" sortOrder="40"/>
+                        <resource id="SMCstylus_SeoLite::about" title="About Page" sortOrder="50"/>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

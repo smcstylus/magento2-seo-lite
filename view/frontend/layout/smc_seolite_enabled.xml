@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – Layout used only when SeoLite is on.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<!-- Added only when general/enabled is on for the store view (see Observer/AddEnabledHandle). -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="custom.canonical" remove="true"/>
+        <!-- Replaced by SeoLite blocks below. -->
+        <referenceBlock name="custom.hreflang" remove="true"/>
+        <referenceBlock name="opengraph.general" remove="true"/>
+        <referenceBlock name="smcstylus_blog.post.head" remove="true"/>
+        <!-- Any JSON-LD of the types SeoLite outputs on the page (Product, BreadcrumbList, ...), the Reviews module's
+             script included, is cut from the rendered body by Plugin\Page\StripThemeJsonLd while this handle is on;
+             with the Product switch off the Reviews script stays. Visible markup stays. -->
+        <referenceContainer name="head.additional">
+            <block class="SMCstylus\SeoLite\Block\Head\Canonical" name="smcstylus.seolite.canonical"/>
+            <block class="SMCstylus\SeoLite\Block\Head\Verification" name="smcstylus.seolite.verification"/>
+            <block class="SMCstylus\SeoLite\Block\Head\Hreflang" name="smcstylus.seolite.hreflang"/>
+            <block class="SMCstylus\SeoLite\Block\Head\OpenGraph" name="smcstylus.seolite.opengraph"/>
+            <block class="SMCstylus\SeoLite\Block\Head\JsonLd" name="smcstylus.seolite.jsonld"/>
+        </referenceContainer>
+    </body>
+</page>

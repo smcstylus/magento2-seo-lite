@@ -1,0 +1,37 @@
+<!--
+/**
+ * SMCstylus_SeoLite – Open Graph image field of the SMCstylus SEO panel (Magento file-uploader component).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<div class="admin__field smc-og-image" visible="visible" css="$data.additionalClasses">
+    <label class="admin__field-label" if="$data.label" attr="for: uid">
+        <span translate="label" attr="'data-config-scope': $data.scopeLabel"></span>
+    </label>
+    <div class="admin__field-control">
+        <div class="smc-drop" data-role="drop-zone" css="_loading: isLoading">
+            <!-- ko if: hasData() -->
+            <a class="smc-thumb" attr="href: value()[0].url" target="_blank" rel="noopener"
+               data-bind="style: {backgroundImage: 'url(&quot;' + value()[0].url + '&quot;)'}"></a>
+            <!-- /ko -->
+            <div class="smc-thumb smc-none" ifnot="hasData()"></div>
+            <div class="smc-drop-body">
+                <span class="smc-sub" if="hasData()" text="value()[0].name"></span>
+                <span class="smc-sub" ifnot="hasData()" text="notice"></span>
+                <span class="smc-btns">
+                    <input type="file" class="smc-file" afterRender="onElementRender" attr="id: uid" disable="disabled"/>
+                    <!-- Classic (Blog) forms post the DOM: the stored path travels in a hidden input. UI forms post their data. -->
+                    <!-- ko if: hasData() --><input type="hidden" attr="name: inputName + '[0][file]', value: value()[0].file"/><!-- /ko -->
+                    <label class="smc-btn smc-sm smc-sec" attr="for: uid" css="'smc-disabled': disabled" translate="'Choose image'"></label>
+                    <button type="button" class="smc-btn smc-sm smc-danger" if="hasData()" disable="disabled" click="clear" translate="'Remove image'"></button>
+                </span>
+            </div>
+        </div>
+        <label class="admin__field-error" if="error" attr="for: uid" text="error"></label>
+        <render args="$data.service.template" if="$data.hasService()"></render>
+    </div>
+</div>

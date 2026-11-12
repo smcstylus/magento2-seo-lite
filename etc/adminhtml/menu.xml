@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – Admin Menu Configuration.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="SMCstylus_SeoLite::section" title="SEO" module="SMCstylus_SeoLite"
+             parent="SMCstylus_MainCore::root" sortOrder="400" resource="SMCstylus_SeoLite::seo"/>
+        <add id="SMCstylus_SeoLite::settings" title="Settings" module="SMCstylus_SeoLite"
+             parent="SMCstylus_SeoLite::section" action="adminhtml/system_config/edit/section/smc_seolite"
+             sortOrder="401" resource="SMCstylus_SeoLite::settings"/>
+        <add id="SMCstylus_SeoLite::audit" title="Audit" module="SMCstylus_SeoLite"
+             parent="SMCstylus_SeoLite::section" action="smcseolite/audit/index"
+             sortOrder="402" resource="SMCstylus_SeoLite::audit"/>
+        <add id="SMCstylus_SeoLite::help" title="Help" module="SMCstylus_SeoLite"
+             parent="SMCstylus_SeoLite::section" action="smcseolite/help/index"
+             sortOrder="403" resource="SMCstylus_SeoLite::help"/>
+        <add id="SMCstylus_SeoLite::about" title="About" module="SMCstylus_SeoLite"
+             parent="SMCstylus_SeoLite::section" action="smcseolite/about/index"
+             sortOrder="404" resource="SMCstylus_SeoLite::about"/>
+    </menu>
+</config>

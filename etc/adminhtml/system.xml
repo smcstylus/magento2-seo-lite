@@ -1,0 +1,392 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – System Configuration.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="smc_seolite" translate="label" sortOrder="400" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>SEO</label>
+            <tab>smcstylus</tab>
+            <resource>SMCstylus_SeoLite::settings</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>General</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable SeoLite</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[No (the default) changes nothing on the storefront: no tags added, the theme's canonical and hreflang blocks stay.]]></comment>
+                </field>
+                <field id="separator" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Title separator</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\Separator</source_model><comment><![CDATA[Value of {sep} in templates and suffix.]]></comment>
+                </field>
+                <field id="suffix" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Title suffix</label>
+                </field>
+                <field id="add_suffix_when_missing" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Add suffix when missing</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Adds the suffix only if the title does not already end with it and stays within 60 characters.]]></comment>
+                </field>
+            </group>
+            <group id="panel" translate="label comment" sortOrder="20" showInDefault="1">
+                <label>Where the SMCstylus SEO panel is used</label>
+                <comment><![CDATA[Yes: the SMCstylus SEO panel replaces the SEO fields on that edit page. No: the native Magento fieldset (or the Blog's own SEO fields) stays. Switching never loses data: both edit the same fields; the extra SMC fields are kept while hidden. Storefront output (hreflang, Open Graph, schema, robots) is set in the groups below and works with either. The Blog switches show only when SMCstylus Blog is installed.]]></comment>
+                <field id="product" translate="label" type="select" sortOrder="10" showInDefault="1" canRestore="1">
+                    <label>Products</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="category" translate="label" type="select" sortOrder="20" showInDefault="1" canRestore="1">
+                    <label>Categories</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="cms" translate="label" type="select" sortOrder="30" showInDefault="1" canRestore="1">
+                    <label>CMS pages</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="blog_post" translate="label" type="select" sortOrder="40" showInDefault="1" canRestore="1">
+                    <label>Blog posts</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\BlogOnly</frontend_model>
+                </field>
+                <field id="blog_category" translate="label" type="select" sortOrder="50" showInDefault="1" canRestore="1">
+                    <label>Blog categories</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\BlogOnly</frontend_model>
+                </field>
+                <field id="blog_tag" translate="label" type="select" sortOrder="60" showInDefault="1" canRestore="1">
+                    <label>Blog tags</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\BlogOnly</frontend_model>
+                </field>
+                <field id="blog_topic" translate="label" type="select" sortOrder="70" showInDefault="1" canRestore="1">
+                    <label>Blog topics</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\BlogOnly</frontend_model>
+                </field>
+            </group>
+            <group id="templates" translate="label comment" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Fallback templates</label>
+                <comment><![CDATA[Used only when a field is empty. Filled fields are never overwritten.]]></comment>
+                <field id="product_title" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Product: Title template</label>
+                    <comment><![CDATA[Variables: {name} {category} {price} {store} {brand} {short_description} {sep}]]></comment>
+                </field>
+                <field id="product_description" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Product: Description template</label>
+                    <comment><![CDATA[Variables: {name} {category} {price} {store} {brand} {short_description} {sep}]]></comment>
+                </field>
+                <field id="category_title" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Category: Title template</label>
+                    <comment><![CDATA[Variables: {name} {category} {price} {store} {brand} {short_description} {sep}]]></comment>
+                </field>
+                <field id="category_description" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Category: Description template</label>
+                    <comment><![CDATA[Variables: {name} {category} {price} {store} {brand} {short_description} {sep}]]></comment>
+                </field>
+                <field id="cms_title" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>CMS page: Title template</label>
+                    <comment><![CDATA[Variables: {name} {category} {price} {store} {brand} {short_description} {sep}]]></comment>
+                </field>
+                <field id="cms_description" translate="label comment" type="text" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>CMS page: Description template</label>
+                    <comment><![CDATA[Variables: {name} {category} {price} {store} {brand} {short_description} {sep}]]></comment>
+                </field>
+                <field id="blog_post_title" translate="label comment" type="text" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Blog post: Title template</label>
+                    <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\BlogOnly</frontend_model><comment><![CDATA[Variables: {name} {category} {price} {store} {brand} {short_description} {sep}]]></comment>
+                </field>
+                <field id="blog_post_description" translate="label comment" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Blog post: Description template</label>
+                    <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\BlogOnly</frontend_model><comment><![CDATA[Variables: {name} {category} {price} {store} {brand} {short_description} {sep}]]></comment>
+                </field>
+            </group>
+            <group id="robots" translate="label" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Robots</label>
+                <field id="search_noindex" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Noindex for search results</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[/catalogsearch/ pages get noindex, follow.]]></comment>
+                </field>
+                <field id="filtered_noindex" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Noindex for filtered navigation URLs</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Any URL with layered navigation filters. The canonical already covers filters, so No is the safe choice.]]></comment>
+                </field>
+                <field id="pagination_noindex_after" translate="label" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Noindex pagination beyond page</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\PaginationAfter</source_model>
+                </field>
+                <field id="default_product_index" translate="label" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Default for products</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\RobotsDefault</source_model>
+                </field>
+                <field id="default_category_index" translate="label" type="select" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Default for categories</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\RobotsDefault</source_model>
+                </field>
+            </group>
+            <group id="hreflang" translate="label" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>hreflang</label>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Enable hreflang</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="x_default_store" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>x-default store view</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\StoreViews</source_model><comment><![CDATA[Empty: the default store view of the website.]]></comment>
+                </field>
+                <field id="language_code" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Language code</label>
+                    <comment><![CDATA[Override only for a regional code, e.g. fr-BE. Empty: the language of the store view locale.]]></comment>
+                </field>
+                <field id="match_cms_by_identifier" translate="label comment" type="select" sortOrder="50" showInDefault="1" canRestore="1">
+                    <label>Match CMS pages by same identifier</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[A manual group set on the page wins.]]></comment>
+                </field>
+            </group>
+            <group id="social" translate="label" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Social</label>
+                <field id="default_og_image" translate="label comment" type="image" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Default OG image</label>
+                    <backend_model>SMCstylus\SeoLite\Model\Config\Backend\MediaImage</backend_model>
+                    <upload_dir config="system" scope_info="1">smc_seolite</upload_dir>
+                    <base_url type="media" scope_info="1">smc_seolite</base_url>
+                    <comment><![CDATA[Used as the Open Graph image (the preview when a page is shared on Facebook, X, LinkedIn, WhatsApp) when a page has no image of its own. Recommended: 1200 x 630 px, PNG, JPG or WebP, at least 600 px wide. Empty: pages without an image are shared without one.]]></comment>
+                </field>
+                <field id="facebook_app_id" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Facebook App ID</label>
+                    
+                </field>
+                <field id="twitter_site" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>X/Twitter @account</label>
+                    
+                </field>
+            </group>
+            <group id="schema" translate="label comment" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Schema (JSON-LD)</label>
+                <comment><![CDATA[With SeoLite enabled, SeoLite outputs one JSON-LD graph per page and removes the theme's own schema only for the types SeoLite outputs. Turn a type off here to leave it out of the graph; the theme's own schema of that type then stays.]]></comment>
+                <field id="organization" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Organization</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[On the home page, with return and shipping policies.]]></comment>
+                </field>
+                <field id="website" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>WebSite</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Home page only: name and URL (no SearchAction; Google removed it).]]></comment>
+                </field>
+                <field id="product" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Product</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Merchant listing: price as shown on the page, availability, brand, images, rating from Reviews. Off: SeoLite outputs no Product structured data on product pages (the theme's own Product schema stays; it is removed only when SeoLite outputs one).]]></comment>
+                </field>
+                <field id="breadcrumb" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>BreadcrumbList</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Built server-side from real URLs on product, category, search, CMS and Blog pages.]]></comment>
+                </field>
+                <field id="blog_posting" translate="label comment" type="select" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>BlogPosting</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\BlogOnly</frontend_model><comment><![CDATA[Shown only when SMCstylus Blog is installed.]]></comment>
+                </field>
+            </group>
+            <group id="organization" translate="label comment" sortOrder="72" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Organization</label>
+                <comment><![CDATA[All optional. A field left empty falls back to Stores > Configuration > General > Store Information (name, phone, address, VAT, country) and the theme logo.]]></comment>
+                <field id="name" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Name</label>
+                </field>
+                <field id="legal_name" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Legal name</label>
+                </field>
+                <field id="phone" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Phone</label>
+                </field>
+                <field id="email" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Email</label>
+                </field>
+                <field id="street" translate="label" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Street</label>
+                </field>
+                <field id="city" translate="label" type="text" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>City</label>
+                </field>
+                <field id="postcode" translate="label" type="text" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Postcode</label>
+                </field>
+                <field id="country" translate="label comment" type="select" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Country</label>
+                    <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
+                    <comment><![CDATA[The empty option takes the country from Store Information.]]></comment>
+                </field>
+                <field id="vat_id" translate="label" type="text" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>VAT ID</label>
+                </field>
+                <field id="logo" translate="label comment" type="image" sortOrder="100" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Logo</label>
+                    <backend_model>SMCstylus\SeoLite\Model\Config\Backend\MediaImage</backend_model>
+                    <upload_dir config="system" scope_info="1">smc_seolite</upload_dir>
+                    <base_url type="media" scope_info="1">smc_seolite</base_url>
+                    <comment><![CDATA[Google can show it next to the company name in search results; it is also the logo of the Organization structured data. Recommended: at least 112 x 112 px, ideally square 512 x 512 px, PNG, JPG or WebP, on a white or transparent background. Empty: the logo from Content > Design > Configuration > Header, which is usually wide and too short for Google. A logo under 112 px on a side is saved with a warning.]]></comment>
+                </field>
+                <field id="social_profiles" translate="label comment" type="textarea" sortOrder="110" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Social profiles</label><comment><![CDATA[One URL per line. Output as Organization sameAs.]]></comment>
+                </field>
+            </group>
+            <group id="product" translate="label" sortOrder="74" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Product schema</label>
+                <field id="brand_attribute" translate="label comment" type="select" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Brand attribute</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\BrandAttribute</source_model>
+                    <comment><![CDATA[Product attribute whose text is the brand. None: the brand fallback below.]]></comment>
+                </field>
+                <field id="brand_fallback" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Brand fallback</label><comment><![CDATA[Used when the product has no brand attribute value.]]></comment>
+                </field>
+                <field id="always_seolite_brand" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Always use the SeoLite brand</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Yes: ignores the product brand attribute.]]></comment>
+                </field>
+                <field id="item_condition" translate="label" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Item condition</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\ItemCondition</source_model>
+                </field>
+            </group>
+            <group id="unit_price" translate="label comment" sortOrder="75" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Unit price</label>
+                <comment><![CDATA[Optional unit pricing for products sold in packs (e.g. a box that covers 0.36 m²): adds a UnitPriceSpecification with the pack quantity, so Google can show the price per unit. Products without a value above 0 in the attribute get none.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="attribute" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Quantity per unit sold</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\QuantityAttribute</source_model>
+                    <comment><![CDATA[Product attribute with the quantity in one sold unit, as a number (e.g. m² per box).]]></comment>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+                <field id="unit_code" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Unit code</label>
+                    <comment><![CDATA[UN/CEFACT code of that quantity: MTK m², MTR m, KGM kg, GRM g, LTR l, MLT ml, C62 piece.]]></comment>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+            </group>
+            <group id="shipping" translate="label comment" sortOrder="76" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Shipping</label>
+                <comment><![CDATA[Used for the shipping details of Product and Organization schema. Amounts are plain numbers in the currency of the store view (RON, EUR...).]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="countries" translate="label comment" type="multiselect" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Countries</label>
+                    <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
+                    <can_be_empty>1</can_be_empty><comment><![CDATA[Empty: the store view country (Stores > Configuration > General > Country Options).]]></comment>
+                </field>
+                <field id="rate" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Rate</label><comment><![CDATA[Amount in the store view currency.]]></comment>
+                </field>
+                <field id="free_over" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Free shipping over</label><comment><![CDATA[Amount in the store view currency. Empty = never free.]]></comment>
+                </field>
+                <field id="handling_min" translate="label" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Handling days: from</label>
+                </field>
+                <field id="handling_max" translate="label" type="text" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Handling days: to</label>
+                </field>
+                <field id="transit_min" translate="label" type="text" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Transit days: from</label>
+                </field>
+                <field id="transit_max" translate="label" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Transit days: to</label>
+                </field>
+                <field id="url" translate="label" type="text" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Policy page URL</label>
+                </field>
+            </group>
+            <group id="returns" translate="label comment" sortOrder="78" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Returns</label>
+                <comment><![CDATA[Used for the return policy of Product and Organization schema. The fixed fee is a plain number in the currency of the store view.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="days" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Days</label>
+                </field>
+                <field id="fees" translate="label" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Fees</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\ReturnFees</source_model>
+                </field>
+                <field id="fee_amount" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Fixed fee</label><comment><![CDATA[Used only when Fees is Fixed fee.]]></comment>
+                </field>
+                <field id="method" translate="label" type="select" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Method</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\ReturnMethod</source_model>
+                </field>
+                <field id="countries" translate="label comment" type="multiselect" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Countries</label>
+                    <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
+                    <can_be_empty>1</can_be_empty><comment><![CDATA[Empty: the store view country.]]></comment>
+                </field>
+                <field id="url" translate="label" type="text" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Policy page URL</label>
+                </field>
+            </group>
+            <group id="verification" translate="label comment" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Site verification</label>
+                <comment><![CDATA[The content value of each verification meta tag. Off: no tag is output, even when a value is filled in.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="5" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enabled</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="google" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Google</label>
+                    
+                </field>
+                <field id="bing" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Bing</label>
+                    
+                </field>
+                <field id="yandex" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Yandex</label>
+                    
+                </field>
+                <field id="pinterest" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Pinterest</label>
+                    
+                </field>
+            </group>
+            <group id="ai" translate="label" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>AI</label>
+                <field id="provider" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Default provider</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\AiProvider</source_model><comment><![CDATA[Connectors come from Main Core (Stores > Configuration > SMCstylus > Main Core > AI Connectors).]]></comment>
+                </field>
+                <field id="model" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Default model</label>
+                    <comment><![CDATA[Empty: the connector's default model. Prefer a non-reasoning instruct model: reasoning models can spend the whole answer budget thinking and return no text.]]></comment>
+                </field>
+                <field id="reasoning" translate="label comment" type="select" sortOrder="25" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Thinking</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\Reasoning</source_model>
+                    <comment><![CDATA[Default of the Thinking select in the panel. Off asks OpenRouter-style providers to skip reasoning, so the whole budget goes to the answer; other providers ignore it.]]></comment>
+                </field>
+                <field id="agents" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" canRestore="1">
+                    <label>Agents</label>
+                    
+                    <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\Agents</frontend_model>
+                    <backend_model>Magento\Config\Model\Config\Backend\Serialized\ArraySerialized</backend_model>
+                    <comment><![CDATA[The AI language is always the store view locale. Each agent is a set of instructions the panel can use.]]></comment>
+                </field>
+            </group>
+            <group id="legacy" translate="label comment" sortOrder="100" showInDefault="1">
+                <label>Legacy cleanup</label>
+                <comment><![CDATA[Read-only. Shows what the module removed when it was installed.]]></comment>
+                <field id="summary" translate="label" type="label" sortOrder="10" showInDefault="1">
+                    <label>Removed attributes</label>
+                    <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\LegacyCleanup</frontend_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

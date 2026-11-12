@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – Admin events.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="catalog_product_save_after">
+        <observer name="smcstylus_seolite_save_meta" instance="SMCstylus\SeoLite\Observer\SaveEntityMeta"/>
+    </event>
+    <event name="catalog_category_save_after">
+        <observer name="smcstylus_seolite_save_meta" instance="SMCstylus\SeoLite\Observer\SaveEntityMeta"/>
+    </event>
+    <event name="cms_page_save_after">
+        <observer name="smcstylus_seolite_save_meta" instance="SMCstylus\SeoLite\Observer\SaveEntityMeta"/>
+    </event>
+    <event name="smcstylus_blog_post_save_after">
+        <observer name="smcstylus_seolite_save_meta" instance="SMCstylus\SeoLite\Observer\SaveEntityMeta"/>
+    </event>
+    <event name="smcstylus_blog_category_save_after">
+        <observer name="smcstylus_seolite_save_meta" instance="SMCstylus\SeoLite\Observer\SaveEntityMeta"/>
+    </event>
+    <event name="smcstylus_blog_tag_save_after">
+        <observer name="smcstylus_seolite_save_meta" instance="SMCstylus\SeoLite\Observer\SaveEntityMeta"/>
+    </event>
+    <event name="smcstylus_blog_topic_save_after">
+        <observer name="smcstylus_seolite_save_meta" instance="SMCstylus\SeoLite\Observer\SaveEntityMeta"/>
+    </event>
+    <!-- The four Blog edit tabs (post, category, tag, topic) dispatch it after building their form. -->
+    <event name="adminhtml_blog_edit_form_prepare_form">
+        <observer name="smcstylus_seolite_blog_panel" instance="SMCstylus\SeoLite\Observer\BlogSeoPanel"/>
+    </event>
+</config>

@@ -1,0 +1,11 @@
+SMCstylus_SeoLite
+Copyright (c) 2026 Mihai Calin Simion (SMCstylus, https://smcstylus.com)
+Licensed under the MIT License, see LICENSE.
+
+This module includes parts that come from others, each under its own licence:
+
+view/adminhtml/web/template/audit-massactions.html
+    Magento_Ui's tree mass actions template (Magento/Ui), with one class added
+    so the action that is not available yet is shown greyed out.
+    Copyright (c) Magento, Inc. Used under the Academic Free License 3.0
+    (AFL-3.0): https://opensource.org/licenses/AFL-3.0

@@ -1,0 +1,225 @@
+<!--
+/**
+ * SMCstylus_SeoLite – "SMCstylus SEO" panel (mockups product-seo.html, category-seo.html, cms-page-seo.html,
+ * blog-post-seo.html).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<div class="fieldset-wrapper"
+     css="$data.additionalClasses"
+     attr="'data-level': $data.level, 'data-index': index"
+     data-bind="visible: $data.visible === undefined ? true: $data.visible">
+    <div class="fieldset-wrapper-title"
+         attr="tabindex: !collapsible ? -1 : 0,
+               'data-state-collapsible': collapsible ? opened() ? 'open' : 'closed' : null"
+         click="toggleOpened"
+         keyboard="13: toggleOpened">
+        <strong css="'admin__collapsible-title': collapsible, title: !collapsible, '_changed': changed, '_error': error">
+            <span translate="label"></span>
+            <span class="smc-store-banner"><span translate="'Editing'"></span> <span class="smc-tag" text="panel.storeLabel"></span></span>
+        </strong>
+    </div>
+
+    <div class="admin__fieldset-wrapper-content"
+         css="'admin__collapsible-content': collapsible, '_show': opened, '_hide': !opened()">
+        <div class="smc-body" if="opened() || _wasOpened || initializeFieldsetDataByDefault">
+            <!-- ko with: state -->
+            <section class="smc-card">
+                <div class="smc-ws">
+                    <div>
+                        <h3 translate="'SEO workspace'"></h3>
+                        <p class="smc-name" text="name"></p>
+                    </div>
+                    <div class="smc-stats">
+                        <div class="smc-stat"><small translate="'Type'"></small><b text="$parent.panel.label"></b></div>
+                        <!-- ko foreach: $parent.panel.stats -->
+                        <div class="smc-stat"><small text="label"></small><b><!-- ko if: dot --><span class="smc-dot" data-bind="css: dot"></span><!-- /ko --><span text="value"></span></b></div>
+                        <!-- /ko -->
+                        <div class="smc-stat"><small translate="'Indexing'"></small>
+                            <b><span class="smc-dot" data-bind="css: index === 'NOINDEX' ? 'r' : 'g'"></span><span data-bind="text: index === 'NOINDEX' ? $t('Noindex') : $t('Indexable')"></span></b></div>
+                        <div class="smc-stat"><small translate="'Store view'"></small><b text="$parent.panel.storeCode"></b></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="smc-card">
+                <div class="smc-card-h"><h3 translate="'SEO preview'"></h3><p translate="'Built from the saved values and the fields below.'"></p></div>
+                <div class="smc-guide"><b translate="'SEO score guide'"></b><span translate="'Coverage counts the filled SEO fields. Title and Description check useful length (60 and 160 characters). Keyphrase checks whether the focus keyphrase appears in title, description, URL and content. Relevance compares the title with the name. Social checks whether sharing fields and image are ready.'"></span></div>
+                <div class="smc-pills" data-bind="foreach: scores">
+                    <span class="smc-pill" data-bind="css: cls"><b text="pct + '%'"></b><span class="smc-lbl" text="label"></span><span text="note"></span></span>
+                </div>
+                <div class="smc-seg" role="group">
+                    <button type="button" click="$parent.setPreview.bind($parent, 'desktop')" attr="'aria-pressed': $parent.previewMode() === 'desktop'" translate="'Desktop'"></button>
+                    <button type="button" click="$parent.setPreview.bind($parent, 'mobile')" attr="'aria-pressed': $parent.previewMode() === 'mobile'" translate="'Mobile'"></button>
+                </div>
+                <div class="smc-previews" css="'smc-mobile': $parent.previewMode() === 'mobile'">
+                    <div class="smc-pv">
+                        <div class="smc-pv-h"><i class="smc-g-ico">G</i><span translate="'Search result preview'"></span></div>
+                        <div class="smc-serp">
+                            <div class="smc-site"><span class="smc-fav" text="($parent.panel.siteName || 'M').charAt(0)"></span>
+                                <div><b text="$parent.panel.siteName"></b><span class="smc-u" data-bind="text: 'https://' + serp.url"></span></div></div>
+                            <div class="smc-t" text="serp.title"></div>
+                            <div class="smc-d" text="serp.desc"></div>
+                        </div>
+                    </div>
+                    <div class="smc-pv">
+                        <div class="smc-pv-h"><i class="smc-f-ico">f</i><span translate="'Social preview (Facebook, LinkedIn, X)'"></span></div>
+                        <div class="smc-fb">
+                            <div class="smc-img" data-bind="css: {'smc-none': !social.image}, style: {backgroundImage: social.image ? 'url(&quot;' + social.image + '&quot;)' : 'none'}"></div>
+                            <div class="smc-meta"><small text="$parent.panel.host"></small><b text="social.title"></b><span text="social.desc"></span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="smc-checks" data-bind="foreach: checks">
+                    <span class="smc-check"><span class="smc-dot" data-bind="css: cls"></span><span text="label"></span></span>
+                </div>
+            </section>
+            <!-- /ko -->
+
+            <section class="smc-card smc-ai">
+                <div class="smc-card-h"><h3 translate="'AI metadata'"></h3><p translate="'Uses the AI connectors configured in Main Core. Suggestions only fill the form.'"></p></div>
+                <!-- ko ifnot: panel.ai.on -->
+                <div class="smc-info smc-info-top"><span><span data-bind="i18n: panel.ai.reason === 'no_provider' ? 'No connected AI provider: connect one in Main Core > AI Connectors' : 'AI is off in Main Core > AI Connectors'"></span> <a attr="href: panel.ai.offUrl" target="_blank" rel="noopener" translate="'Open the AI settings'"></a></span></div>
+                <!-- /ko -->
+                <!-- ko if: panel.ai.on -->
+                <div class="smc-grid3">
+                    <div class="smc-f"><label class="admin__field-label" translate="'Provider'"></label>
+                        <select class="admin__control-select" data-bind="options: panel.ai.providers, optionsText: 'label', optionsValue: 'code', value: aiProvider"></select></div>
+                    <div class="smc-f"><label class="admin__field-label" translate="'Model'"></label>
+                        <select class="admin__control-select" data-bind="options: aiModels, optionsText: 'label', optionsValue: 'id', value: aiModel"></select></div>
+                    <div class="smc-f"><label class="admin__field-label" translate="'Agent'"></label>
+                        <select class="admin__control-select" data-bind="options: aiAgents, optionsText: 'name', optionsValue: 'i', value: aiAgent"></select></div>
+                    <div class="smc-f"><label class="admin__field-label" translate="'Thinking'"></label>
+                        <select class="admin__control-select" data-bind="options: aiThinking, optionsText: 'name', optionsValue: 'id', value: aiReasoning"></select></div>
+                </div>
+                <p class="smc-sub"><span translate="'Generates in'"></span> <b text="panel.ai.language"></b></p>
+                <div class="smc-ai-btns">
+                    <button type="button" class="action-default scalable" click="aiGenerate.bind($data, 'all')" attr="disabled: aiBusy()" translate="'Generate all'"></button>
+                    <button type="button" class="action-default scalable" click="aiGenerate.bind($data, 'title')" attr="disabled: aiBusy(), title: $t('Only the SEO title.')" translate="'Title'"></button>
+                    <button type="button" class="action-default scalable" click="aiGenerate.bind($data, 'description')" attr="disabled: aiBusy(), title: $t('Only the meta description.')" translate="'Description'"></button>
+                    <button type="button" class="action-default scalable" click="aiGenerate.bind($data, 'keyphrase')" attr="disabled: aiBusy(), title: $t('Suggests the focus keyphrase from the content.')" translate="'Keyphrase'"></button>
+                    <button type="button" class="action-default scalable" click="aiGenerate.bind($data, 'social')" attr="disabled: aiBusy(), title: $t('Open Graph title and description.')" translate="'Social'"></button>
+                    <button type="button" class="action-default scalable" click="aiGenerate.bind($data, 'improve')" attr="disabled: aiBusy(), title: $t('Rewrites the current values, keeps their meaning.')" translate="'Improve existing'"></button>
+                    <button type="button" class="action-default scalable" click="aiGenerate.bind($data, 'variants')" attr="disabled: aiBusy(), title: $t('Three alternatives for title and description.')" translate="'3 variants'"></button>
+                    <span class="smc-sub" if="aiBusy()" translate="'Generating...'"></span>
+                </div>
+                <!-- ko if: aiError -->
+                <div class="smc-ai-err" role="alert" text="aiError"></div>
+                <!-- /ko -->
+                <!-- ko with: aiResult -->
+                <div class="smc-sugg">
+                    <div class="smc-sugg-h"><b translate="'AI suggestions'"></b><span class="smc-sub" text="info"></span></div>
+                    <div class="smc-sugg-cols" data-bind="foreach: sections">
+                        <div>
+                            <h4 text="label"></h4>
+                            <!-- ko foreach: items -->
+                            <div class="smc-sg">
+                                <p text="text"></p>
+                                <div class="smc-sg-meta">
+                                    <span class="smc-pill smc-pill-sm" data-bind="css: cls, text: len + ' / ' + max"></span>
+                                    <button type="button" class="action-default scalable" data-bind="click: function () { $parents[2].aiApply($parent.field, text); }, i18n: 'Apply'"></button>
+                                </div>
+                            </div>
+                            <!-- /ko -->
+                        </div>
+                    </div>
+                    <p class="smc-sub" translate="'Suggestions fill the form; nothing is saved until you press Save.'"></p>
+                </div>
+                <!-- /ko -->
+                <!-- /ko -->
+            </section>
+
+            <section class="smc-card">
+                <div class="smc-card-h"><h3 translate="'Search appearance'"></h3><p translate="'Edits the native Magento fields meta_title, meta_description and url_key.'"></p></div>
+                <div class="smc-grid2">
+                    <div class="smc-f">
+                        <span class="smc-counter" css="'smc-over': String(val('meta_title')).length > 60" text="String(val('meta_title')).length + ' / 60'"></span>
+                        <!-- ko with: field('meta_title') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko -->
+                    </div>
+                    <div class="smc-f smc-span2">
+                        <span class="smc-counter" css="'smc-over': String(val('meta_description')).length > 160" text="String(val('meta_description')).length + ' / 160'"></span>
+                        <!-- ko with: field('meta_description') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko -->
+                    </div>
+                    <div class="smc-f">
+                        <!-- ko with: field(panel.urlKey || 'url_key') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko -->
+                        <!-- ko with: field('url_key_create_redirect') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko -->
+                    </div>
+                    <div class="smc-f"><!-- ko with: field('smc_canonical') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko --></div>
+                    <div class="smc-f"><!-- ko with: field('smc_keyphrase') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko --></div>
+                    <div class="smc-row2">
+                        <div class="smc-f"><!-- ko with: field('smc_robots_index') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko --></div>
+                        <div class="smc-f"><!-- ko with: field('smc_robots_follow') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko --></div>
+                        <div class="smc-f"><!-- ko with: field('meta_robots') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko --></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="smc-card">
+                <div class="smc-card-h"><h3 translate="'Social sharing'"></h3><p translate="'Open Graph only. Empty = SEO title / meta description, then the name / description.'"></p></div>
+                <div class="smc-grid2">
+                    <div class="smc-f"><!-- ko with: field('smc_og_title') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko --></div>
+                    <div class="smc-f"><!-- ko with: field('smc_og_description') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko --></div>
+                    <div class="smc-f smc-full"><!-- ko with: field('smc_og_image') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko --></div>
+                </div>
+                <div class="smc-info" data-bind="i18n: 'X/Twitter reads these Open Graph tags; the module adds twitter:card and the @account from settings.'"></div>
+            </section>
+
+            <!-- ko if: panel.translations -->
+            <section class="smc-card">
+                <div class="smc-card-h"><h3 translate="'Alternate languages (hreflang)'"></h3><p text="panel.translations.intro"></p></div>
+                <div class="smc-info smc-info-top" text="panel.translations.note"></div>
+                <table class="smc-t smc-tr">
+                    <thead><tr>
+                        <th style="width:130px" translate="'Store view'"></th><th translate="'Translation'"></th>
+                        <th style="width:190px" translate="'Status'"></th>
+                    </tr></thead>
+                    <tbody data-bind="foreach: panel.translations.rows">
+                        <tr css="'smc-off': off">
+                            <td><b text="code"></b> <span class="smc-sub" text="store"></span></td>
+                            <td>
+                                <!-- ko if: field --><!-- ko with: $parent.field(field) --><!-- ko template: elementTmpl --><!-- /ko --><!-- /ko --><!-- /ko -->
+                                <!-- ko ifnot: field --><span text="label"></span><!-- /ko -->
+                            </td>
+                            <td><span class="smc-pill smc-pill-sm" data-bind="css: cls, text: status"></span></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="smc-sub" text="panel.translations.xdefault"></p>
+            </section>
+            <!-- /ko -->
+
+            <!-- ko ifnot: panel.translations -->
+            <section class="smc-card">
+                <div class="smc-card-h"><h3 translate="'Alternate languages (hreflang)'"></h3><p translate="'Read-only. Built from the URL of this page in each store view of the website.'"></p></div>
+                <!-- ko ifnot: panel.hreflang.length --><p class="smc-sub" data-bind="i18n: 'Save first: the alternates are built from the saved URLs.'"></p><!-- /ko -->
+                <table class="smc-t" if="panel.hreflang.length">
+                    <thead><tr>
+                        <th style="width:130px" translate="'Store view'"></th><th style="width:90px">hreflang</th><th translate="'URL'"></th>
+                        <th style="width:190px" translate="'Status'"></th><th style="width:60px"></th>
+                    </tr></thead>
+                    <tbody data-bind="foreach: panel.hreflang">
+                        <tr css="'smc-off': off">
+                            <td><b text="store"></b> <span class="smc-tag" if="editing" translate="'editing'"></span></td>
+                            <td class="smc-mono" text="lang"></td>
+                            <td><span class="smc-url" text="url || $t('no URL in this store view')" css="'smc-muted': !url"></span></td>
+                            <td><span class="smc-pill smc-pill-sm" data-bind="css: cls, text: status"></span></td>
+                            <td><a if="url" attr="href: url" target="_blank" rel="noopener" translate="'Open'"></a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+            <!-- /ko -->
+
+            <details class="smc-adv">
+                <summary translate="'Advanced'"></summary>
+                <div class="smc-inner smc-grid2">
+                    <div class="smc-f"><!-- ko with: field(panel.keywords) --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko --></div>
+                </div>
+            </details>
+        </div>
+    </div>
+</div>

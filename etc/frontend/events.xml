@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – Frontend events.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="layout_load_before">
+        <observer name="smcstylus_seolite_enabled_handle" instance="SMCstylus\SeoLite\Observer\AddEnabledHandle"/>
+    </event>
+    <event name="layout_generate_blocks_after">
+        <observer name="smcstylus_seolite_apply_page_seo" instance="SMCstylus\SeoLite\Observer\ApplyPageSeo"/>
+    </event>
+</config>
