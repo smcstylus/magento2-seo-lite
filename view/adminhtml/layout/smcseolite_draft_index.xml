@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – AI drafts page layout.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="smcseolite_nav"/>
+    <head>
+        <css src="SMCstylus_SeoLite::css/audit.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <uiComponent name="smcstylus_seolite_ai_draft_listing"/>
+        </referenceContainer>
+    </body>
+</page>

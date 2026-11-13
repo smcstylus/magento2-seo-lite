@@ -1,0 +1,27 @@
+<?php
+/**
+ * SMCstylus_SeoLite – FAQ lists (same .faq-acc accordion markup as a CMS FAQ block), then the general CMS block.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+
+/** @var \SMCstylus\SeoLite\Block\Faq $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$heading = (string)$block->getData('heading');
+?>
+<div class="smc-seolite-faq" data-mage-init='{"SMCstylus_SeoLite/js/faq":{}}'>
+    <?php if ($heading !== ''): ?>
+        <h2 class="smc-seolite-faq-title"><?= $escaper->escapeHtml($heading) ?></h2>
+    <?php endif; ?>
+    <?php foreach ($block->getData('lists') as $list): ?>
+        <div class="faq-acc">
+            <?php foreach ($list as $qa): ?>
+                <div class="faq-acc-item"><button type="button" class="faq-acc-q" aria-expanded="false"><span><?= $escaper->escapeHtml($qa['question']) ?></span><span class="faq-acc-caret"></span></button><div class="faq-acc-a"><div class="faq-acc-a-inner"><?= /* @noEscape */ $block->paragraphs($qa['answer']) ?></div></div></div>
+            <?php endforeach; ?>
+        </div>
+    <?php endforeach; ?>
+    <?= /* @noEscape */ $block->getData('generic_html') ?>
+</div>

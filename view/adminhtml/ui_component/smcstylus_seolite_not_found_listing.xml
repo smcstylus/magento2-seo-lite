@@ -1,0 +1,167 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – 404 log listing.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array">
+            <item name="provider" xsi:type="string">smcstylus_seolite_not_found_listing.smcstylus_seolite_not_found_listing_data_source</item>
+            <item name="deps" xsi:type="string">smcstylus_seolite_not_found_listing.smcstylus_seolite_not_found_listing_data_source</item>
+        </item>
+        <item name="spinner" xsi:type="string">smcstylus_seolite_not_found_columns</item>
+        <item name="aclResource" xsi:type="string">SMCstylus_SeoLite::not_found</item>
+    </argument>
+    <dataSource name="smcstylus_seolite_not_found_listing_data_source">
+        <argument name="dataProvider" xsi:type="configurableObject">
+            <argument name="class" xsi:type="string">Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider</argument>
+            <argument name="name" xsi:type="string">smcstylus_seolite_not_found_listing_data_source</argument>
+            <argument name="primaryFieldName" xsi:type="string">id</argument>
+            <argument name="requestFieldName" xsi:type="string">id</argument>
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <!-- Checked by mui/index/render as well. -->
+                    <item name="aclResource" xsi:type="string">SMCstylus_SeoLite::not_found</item>
+                    <item name="component" xsi:type="string">Magento_Ui/js/grid/provider</item>
+                    <item name="update_url" xsi:type="url" path="mui/index/render"/>
+                    <item name="storageConfig" xsi:type="array">
+                        <item name="indexField" xsi:type="string">id</item>
+                    </item>
+                </item>
+            </argument>
+        </argument>
+        <argument name="data" xsi:type="array">
+            <item name="js_config" xsi:type="array">
+                <item name="component" xsi:type="string">Magento_Ui/js/grid/provider</item>
+            </item>
+        </argument>
+    </dataSource>
+    <listingToolbar name="listing_top">
+        <argument name="data" xsi:type="array">
+            <item name="config" xsi:type="array">
+                <item name="sticky" xsi:type="boolean">true</item>
+            </item>
+        </argument>
+        <bookmark name="bookmarks"/>
+        <columnsControls name="columns_controls"/>
+        <filters name="listing_filters"/>
+        <massaction name="listing_massaction">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="component" xsi:type="string">SMCstylus_SeoLite/js/not-found-massaction</item>
+                </item>
+            </argument>
+            <action name="redirect">
+                <argument name="data" xsi:type="array">
+                    <item name="config" xsi:type="array">
+                        <item name="type" xsi:type="string">redirect</item>
+                        <item name="label" xsi:type="string" translate="true">Create 301</item>
+                        <item name="prompt" xsi:type="string" translate="true">Redirect the selected paths permanently to (a path of the same store view, "/" for the home page, or a full URL):</item>
+                        <item name="url" xsi:type="url" path="smcseolite/notfound/mass">
+                            <param name="do">redirect</param>
+                        </item>
+                    </item>
+                </argument>
+            </action>
+            <action name="ignore">
+                <settings>
+                    <type>ignore</type>
+                    <label translate="true">Ignore</label>
+                    <url path="smcseolite/notfound/mass">
+                        <param name="do">ignore</param>
+                    </url>
+                </settings>
+            </action>
+            <action name="delete">
+                <settings>
+                    <type>delete</type>
+                    <label translate="true">Delete</label>
+                    <url path="smcseolite/notfound/mass">
+                        <param name="do">delete</param>
+                    </url>
+                    <confirm>
+                        <title translate="true">Delete</title>
+                        <message translate="true">Delete the selected log rows? Redirects already created stay.</message>
+                    </confirm>
+                </settings>
+            </action>
+        </massaction>
+        <paging name="listing_paging"/>
+    </listingToolbar>
+    <columns name="smcstylus_seolite_not_found_columns">
+        <selectionsColumn name="ids">
+            <settings>
+                <indexField>id</indexField>
+            </settings>
+        </selectionsColumn>
+        <column name="request_path" sortOrder="10">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Path</label>
+            </settings>
+        </column>
+        <column name="store_id" component="Magento_Ui/js/grid/columns/select" sortOrder="20">
+            <settings>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <options class="SMCstylus\SeoLite\Ui\Audit\StoreOptions"/>
+                <label translate="true">Store view</label>
+            </settings>
+        </column>
+        <column name="hits" sortOrder="30">
+            <settings>
+                <filter>textRange</filter>
+                <dataType>number</dataType>
+                <label translate="true">Hits</label>
+                <sorting>desc</sorting>
+            </settings>
+        </column>
+        <column name="last_seen" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="40">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <label translate="true">Last hit</label>
+            </settings>
+        </column>
+        <column name="first_seen" class="Magento\Ui\Component\Listing\Columns\Date" component="Magento_Ui/js/grid/columns/date" sortOrder="50">
+            <settings>
+                <filter>dateRange</filter>
+                <dataType>date</dataType>
+                <label translate="true">First hit</label>
+            </settings>
+        </column>
+        <column name="last_referer" sortOrder="60">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Last referer</label>
+            </settings>
+        </column>
+        <column name="entity_type" sortOrder="70">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">Entity</label>
+            </settings>
+        </column>
+        <column name="entity_id" sortOrder="80">
+            <settings>
+                <filter>text</filter>
+                <dataType>number</dataType>
+                <label translate="true">Entity ID</label>
+            </settings>
+        </column>
+        <column name="state" component="Magento_Ui/js/grid/columns/select" sortOrder="90">
+            <settings>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <options class="SMCstylus\SeoLite\Ui\Audit\StateOptions"/>
+                <label translate="true">State</label>
+            </settings>
+        </column>
+    </columns>
+</listing>

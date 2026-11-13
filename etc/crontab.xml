@@ -12,8 +12,22 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
     <group id="default">
+        <job name="smcstylus_seolite_gsc_pull" instance="SMCstylus\SeoLite\Cron\SearchConsolePull" method="execute">
+            <schedule>10 2 * * *</schedule>
+        </job>
         <job name="smcstylus_seolite_audit_rebuild" instance="SMCstylus\SeoLite\Cron\AuditRebuild" method="execute">
             <schedule>40 2 * * *</schedule>
+        </job>
+        <job name="smcstylus_seolite_not_found_cleanup" instance="SMCstylus\SeoLite\Cron\NotFoundCleanup" method="execute">
+            <schedule>20 3 * * *</schedule>
+        </job>
+        <job name="smcstylus_seolite_indexnow_send" instance="SMCstylus\SeoLite\Cron\IndexNowSend" method="execute">
+            <schedule>*/10 * * * *</schedule>
+        </job>
+    </group>
+    <group id="smcstylus_seolite_ai">
+        <job name="smcstylus_seolite_ai_drafts" instance="SMCstylus\SeoLite\Cron\AiDrafts" method="execute">
+            <schedule>* * * * *</schedule>
         </job>
     </group>
 </config>

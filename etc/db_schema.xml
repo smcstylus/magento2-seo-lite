@@ -25,6 +25,7 @@
         <column xsi:type="varchar" name="og_title" length="255" nullable="true" comment="Open Graph title"/>
         <column xsi:type="text" name="og_description" nullable="true" comment="Open Graph description"/>
         <column xsi:type="varchar" name="og_image" length="255" nullable="true" comment="Open Graph image, media path"/>
+        <column xsi:type="mediumtext" name="faq" nullable="true" comment="FAQ: JSON list of question/answer, [] = none on this store view"/>
         <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP" comment="Updated"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="meta_id"/>
@@ -69,6 +70,13 @@
         <column xsi:type="int" name="dup_desc" unsigned="true" nullable="false" default="0" comment="Entities sharing the description"/>
         <column xsi:type="smallint" name="approx" unsigned="true" nullable="false" default="0" comment="1 = a template token could not be resolved"/>
         <column xsi:type="varchar" name="missing_in" length="255" nullable="true" comment="Store view codes without an hreflang alternate"/>
+        <column xsi:type="smallint" name="content_words" unsigned="true" nullable="false" default="0" comment="Words of the description"/>
+        <column xsi:type="smallint" name="short_words" unsigned="true" nullable="false" default="0" comment="Words of the short description"/>
+        <column xsi:type="int" name="dup_content" unsigned="true" nullable="false" default="0" comment="Entities sharing the description text"/>
+        <column xsi:type="smallint" name="images_total" unsigned="true" nullable="false" default="0" comment="Enabled gallery images"/>
+        <column xsi:type="smallint" name="images_unlabeled" unsigned="true" nullable="false" default="0" comment="Enabled gallery images without a label"/>
+        <column xsi:type="int" name="clicks" unsigned="true" nullable="true" comment="Search Console clicks, last 28 days (null = no data)"/>
+        <column xsi:type="decimal" name="position" scale="2" precision="7" unsigned="true" nullable="true" comment="Search Console average position"/>
         <column xsi:type="timestamp" name="built_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Rebuild time"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="audit_id"/>
@@ -76,6 +84,110 @@
         <index referenceId="SMCSTYLUS_SEOLITE_AUDIT_STORE_ID_ENTITY_TYPE" indexType="btree">
             <column name="store_id"/>
             <column name="entity_type"/>
+        </index>
+    </table>
+    <!-- 404 log: one row per (store view, path). Written by one upsert per storefront 404; bounded by a row cap. -->
+    <table name="smcstylus_seolite_not_found" resource="default" engine="innodb" comment="SMCstylus SeoLite - 404 log">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store view"/>
+        <column xsi:type="varchar" name="path_hash" length="40" nullable="false" comment="sha1 of request_path"/>
+        <column xsi:type="varchar" name="request_path" length="255" nullable="false" comment="Path without query string"/>
+        <column xsi:type="int" name="hits" unsigned="true" nullable="false" default="1" comment="Hits"/>
+        <column xsi:type="timestamp" name="first_seen" nullable="false" default="CURRENT_TIMESTAMP" comment="First hit"/>
+        <column xsi:type="timestamp" name="last_seen" nullable="false" default="CURRENT_TIMESTAMP" comment="Last hit"/>
+        <column xsi:type="varchar" name="last_referer" length="255" nullable="true" comment="Last referer, without query string"/>
+        <column xsi:type="varchar" name="entity_type" length="32" nullable="true" comment="Entity behind the path (a product view forwarded to the 404)"/>
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="true" comment="Entity ID"/>
+        <column xsi:type="varchar" name="state" length="16" nullable="false" default="new" comment="new, redirected, ignored"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="SMCSTYLUS_SEOLITE_NOT_FOUND_STORE_ID_PATH_HASH">
+            <column name="store_id"/>
+            <column name="path_hash"/>
+        </constraint>
+        <index referenceId="SMCSTYLUS_SEOLITE_NOT_FOUND_LAST_SEEN" indexType="btree">
+            <column name="last_seen"/>
+        </index>
+    </table>
+    <!-- IndexNow queue: store-view URLs waiting to be sent. Filled by INSERT IGNORE on entity saves (no HTTP there). -->
+    <table name="smcstylus_seolite_indexnow_queue" resource="default" engine="innodb" comment="SMCstylus SeoLite - IndexNow queue">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store view"/>
+        <column xsi:type="varchar" name="url" length="1024" nullable="false" comment="Absolute URL"/>
+        <column xsi:type="varchar" name="url_hash" length="40" nullable="false" comment="sha1 of url"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Queued"/>
+        <column xsi:type="timestamp" name="attempted_at" nullable="true" comment="Last failed attempt"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="SMCSTYLUS_SEOLITE_INDEXNOW_QUEUE_STORE_ID_URL_HASH">
+            <column name="store_id"/>
+            <column name="url_hash"/>
+        </constraint>
+    </table>
+    <!-- AI drafts: one row per (entity, store view, field, target). The queued rows are the queue (cron worker);
+         nothing reaches an entity before an admin approves. Never holds prompt text; error_code is a code only. -->
+    <table name="smcstylus_seolite_ai_draft" resource="default" engine="innodb" comment="SMCstylus SeoLite - AI drafts">
+        <column xsi:type="int" name="draft_id" unsigned="true" nullable="false" identity="true" comment="Draft ID"/>
+        <column xsi:type="varchar" name="entity_type" length="32" nullable="false" comment="product, category, cms_page, blog_post"/>
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" comment="Entity ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" default="0" comment="Store view"/>
+        <column xsi:type="varchar" name="field" length="32" nullable="false" comment="meta_title, meta_description, description, short_description, faq, image_alt"/>
+        <column xsi:type="int" name="target_id" unsigned="true" nullable="false" default="0" comment="Gallery value_id for image_alt, else 0"/>
+        <column xsi:type="varchar" name="name" length="255" nullable="true" comment="Entity name (display only)"/>
+        <column xsi:type="mediumtext" name="draft_value" nullable="true" comment="Draft text (FAQ: JSON)"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" default="queued" comment="queued, ready, failed, applied, rejected"/>
+        <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0" comment="Calls made"/>
+        <column xsi:type="varchar" name="error_code" length="32" nullable="true" comment="Last error code (never a message)"/>
+        <column xsi:type="varchar" name="provider" length="64" nullable="true" comment="AI provider"/>
+        <column xsi:type="varchar" name="model" length="255" nullable="true" comment="AI model"/>
+        <column xsi:type="varchar" name="agent" length="255" nullable="true" comment="Agent name"/>
+        <column xsi:type="int" name="admin_user_id" unsigned="true" nullable="true" comment="Admin who queued it"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Created"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP" comment="Updated"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="draft_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="SMCSTYLUS_SEOLITE_AI_DRAFT_ENTITY_STORE_FIELD_TARGET">
+            <column name="entity_type"/>
+            <column name="entity_id"/>
+            <column name="store_id"/>
+            <column name="field"/>
+            <column name="target_id"/>
+        </constraint>
+        <index referenceId="SMCSTYLUS_SEOLITE_AI_DRAFT_STATUS" indexType="btree">
+            <column name="status"/>
+        </index>
+    </table>
+    <!-- Search Console: per store view and page, the totals of the last 28 days (query = '') and the top 10 queries.
+         Replaced per property by the nightly pull. The URL is hashed: a utf8mb4 VARCHAR(1024) is too long for a key. -->
+    <table name="smcstylus_seolite_gsc" resource="default" engine="innodb" comment="SMCstylus SeoLite - Search Console">
+        <column xsi:type="int" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store view"/>
+        <column xsi:type="varchar" name="url_hash" length="40" nullable="false" comment="sha1 of page_url"/>
+        <column xsi:type="varchar" name="page_url" length="1024" nullable="false" comment="Page URL as Google reports it"/>
+        <column xsi:type="varchar" name="query" length="255" nullable="false" default="" comment="Search query, '' = page total"/>
+        <column xsi:type="varchar" name="query_hash" length="40" nullable="false" default="" comment="sha1 of query: accent variants stay apart (the collation folds them)"/>
+        <column xsi:type="varchar" name="entity_type" length="32" nullable="false" default="" comment="product, category, cms_page; '' = not matched"/>
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" default="0" comment="Entity ID, 0 = not matched"/>
+        <column xsi:type="int" name="clicks" unsigned="true" nullable="false" default="0" comment="Clicks"/>
+        <column xsi:type="int" name="impressions" unsigned="true" nullable="false" default="0" comment="Impressions"/>
+        <column xsi:type="decimal" name="ctr" scale="4" precision="6" unsigned="true" nullable="false" default="0" comment="Click-through rate, 0 to 1"/>
+        <column xsi:type="decimal" name="position" scale="2" precision="7" unsigned="true" nullable="false" default="0" comment="Average position"/>
+        <column xsi:type="timestamp" name="fetched_at" nullable="false" default="CURRENT_TIMESTAMP" comment="Pulled at"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="SMCSTYLUS_SEOLITE_GSC_STORE_ID_URL_HASH_QUERY_HASH">
+            <column name="store_id"/>
+            <column name="url_hash"/>
+            <column name="query_hash"/>
+        </constraint>
+        <index referenceId="SMCSTYLUS_SEOLITE_GSC_ENTITY_TYPE_ENTITY_ID_STORE_ID" indexType="btree">
+            <column name="entity_type"/>
+            <column name="entity_id"/>
+            <column name="store_id"/>
         </index>
     </table>
 </schema>

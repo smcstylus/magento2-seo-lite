@@ -60,17 +60,28 @@
         <columnsControls name="columns_controls"/>
         <filters name="listing_filters"/>
         <massaction name="listing_massaction">
-            <argument name="data" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="component" xsi:type="string">SMCstylus_SeoLite/js/audit-massaction</item>
-                </item>
-            </argument>
-            <!-- Visible but inert: AI drafts arrive in a later release. The JS swallows the click. -->
-            <action name="ai_drafts_later">
+            <action name="ai_drafts">
                 <settings>
-                    <type>ai_drafts_later</type>
-                    <label translate="true">Generate missing with AI (drafts) - later</label>
-                    <url path="smcseolite/audit/index"/>
+                    <type>ai_drafts</type>
+                    <label translate="true">Generate missing with AI (drafts)</label>
+                    <url path="smcseolite/audit/aiDrafts"/>
+                    <confirm>
+                        <title translate="true">Generate missing with AI (drafts)</title>
+                        <message translate="true">Queue AI drafts for the problems of the selected rows (titles, descriptions, content, image labels)? They are generated in the background and saved only when approved in SEO > AI drafts.</message>
+                    </confirm>
+                </settings>
+            </action>
+            <action name="ai_faq">
+                <settings>
+                    <type>ai_faq</type>
+                    <label translate="true">Generate FAQ with AI (drafts)</label>
+                    <url path="smcseolite/audit/aiDrafts">
+                        <param name="fields">faq</param>
+                    </url>
+                    <confirm>
+                        <title translate="true">Generate FAQ with AI (drafts)</title>
+                        <message translate="true">Queue AI drafts of questions and answers for the selected products and categories? They are saved only when approved in SEO > AI drafts.</message>
+                    </confirm>
                 </settings>
             </action>
         </massaction>
@@ -126,6 +137,26 @@
                     <item name="sortable" xsi:type="boolean">false</item>
                     <item name="sortOrder" xsi:type="number">50</item>
                     <item name="label" xsi:type="string" translate="true">Current value</item>
+                </item>
+            </argument>
+        </column>
+        <column name="clicks">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="filter" xsi:type="string">textRange</item>
+                    <item name="dataType" xsi:type="string">number</item>
+                    <item name="sortOrder" xsi:type="number">55</item>
+                    <item name="label" xsi:type="string" translate="true">Clicks</item>
+                </item>
+            </argument>
+        </column>
+        <column name="position">
+            <argument name="data" xsi:type="array">
+                <item name="config" xsi:type="array">
+                    <item name="filter" xsi:type="string">textRange</item>
+                    <item name="dataType" xsi:type="string">number</item>
+                    <item name="sortOrder" xsi:type="number">56</item>
+                    <item name="label" xsi:type="string" translate="true">Position</item>
                 </item>
             </argument>
         </column>

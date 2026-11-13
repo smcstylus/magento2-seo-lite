@@ -42,7 +42,7 @@ class AuditRebuild
             $result = $this->builder->rebuild();
             $logger->info(empty($result['running']) ? 'Audit rebuilt' : 'Audit rebuild skipped, already running', $result);
         } catch (\Throwable $e) {
-            $logger->error('Audit rebuild failed: ' . $e->getMessage());
+            $logger->error('Audit rebuild failed', ['exception' => get_class($e), 'code' => $e->getCode()]);
         }
     }
 }

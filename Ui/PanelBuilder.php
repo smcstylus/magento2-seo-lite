@@ -13,8 +13,10 @@ declare(strict_types=1);
 namespace SMCstylus\SeoLite\Ui;
 
 use Magento\Backend\Model\UrlInterface as BackendUrl;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\UrlInterface;
+use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
 use SMCstylus\SeoLite\Model\Ai\Suggestions;
@@ -34,6 +36,11 @@ class PanelBuilder
 {
     public const SCOPE = 'smc_seolite';
     public const PREFIX = 'smc_';
+    /** Posted with the form data when the translations table was on the form (see SaveEntityMeta). */
+    public const TRANSLATIONS_SHOWN = 'translations_shown';
+    /** FAQ rows in the form data (dynamicRows key = component name), and the marker posted when the list was shown. */
+    public const FAQ = 'smc_faq';
+    public const FAQ_SHOWN = 'faq_shown';
     public const COMPONENT = 'SMCstylus_SeoLite/js/seo-panel';
     public const OG_DIR = 'smc_seolite/og';
     public const OG_MAX_BYTES = 4194304;
@@ -60,6 +67,9 @@ class PanelBuilder
     private BackendUrl $backendUrl;
     /** @var Translations */
     private Translations $translations;
+
+    /** @var ScopeConfigInterface */
+    private ScopeConfigInterface $scopeConfig;
     /** @var ResourceConnection */
     private ResourceConnection $resource;
     /** @var Suggestions */
@@ -75,6 +85,7 @@ class PanelBuilder
      * @param Translations $translations
      * @param ResourceConnection $resource
      * @param Suggestions $suggestions
+     * @param ScopeConfigInterface $scopeConfig
      */
     public function __construct(
         MetaStore $metaStore,
@@ -85,8 +96,10 @@ class PanelBuilder
         BackendUrl $backendUrl,
         Translations $translations,
         ResourceConnection $resource,
-        Suggestions $suggestions
+        Suggestions $suggestions,
+        ScopeConfigInterface $scopeConfig
     ) {
+        $this->scopeConfig = $scopeConfig;
         $this->metaStore = $metaStore;
         $this->hreflang = $hreflang;
         $this->config = $config;
@@ -118,12 +131,22 @@ class PanelBuilder
                 'url' => $this->mediaUrl($storeId) . $image,
             ];
         }
+        $faq = $values['faq'];
+        unset($values['faq']);
+        if ($this->faqOn($type, $storeId)) {
+            $values[self::FAQ] = [];
+            foreach (MetaStore::decodeFaq($faq) as $i => $row) {
+                $values[self::FAQ][] = ['record_id' => $i, 'position' => $i + 1] + $row;
+            }
+            $values[self::FAQ_SHOWN] = '1';
+        }
         if (isset(self::TRANSLATED[$type])) {
             // storeId => linked entity, the entity itself left out (its rows are fixed, not selects).
             $values['translations'] = array_map('strval', array_filter(
                 $id > 0 ? $this->translations->group($type, $id) : [],
                 static fn ($entityId) => $entityId !== $id
             ));
+            $values[self::TRANSLATIONS_SHOWN] = '1';
         }
         return $values;
     }
@@ -216,6 +239,116 @@ class PanelBuilder
             }
             $out[self::PREFIX . $field] = ['arguments' => ['data' => ['config' => self::noTmpl($config)]]];
         }
+        if ($this->faqOn($type, $storeId)) {
+            $out += $this->faqFields($storeId, ($raw['faq'] ?? '') === '');
+        }
+        return $out;
+    }
+
+    /**
+     * The FAQ list is on the product / category form when the FAQ group and its entity switch are on (edited store view).
+     *
+     * @param string $type
+     * @param int $storeId
+     * @return bool
+     */
+    private function faqOn(string $type, int $storeId): bool
+    {
+        return in_array($type, ['product', 'category'], true) && $this->config->faqOn($type, $storeId ?: null);
+    }
+
+    /**
+     * smc_faq: repeatable question / answer rows (data smc_seolite.smc_faq). A dynamicRows has no Use Default
+     * service, so on a store view a separate checkbox posts use_default[smc_faq] and locks the rows while ticked.
+     *
+     * @param int $storeId
+     * @param bool $useDefault the store view has no list of its own
+     * @return array<string,array>
+     */
+    private function faqFields(int $storeId, bool $useDefault): array
+    {
+        // Rows added from the data after load do not get the list's disabled state: each cell follows it itself.
+        $lock = $storeId > 0
+            ? ['imports' => ['disabled' => 'ns = ${ $.ns }, index = ' . self::FAQ . ':disabled', '__disableTmpl' => ['disabled' => false]]]
+            : [];
+        $field = static fn (array $config): array => ['arguments' => ['data' => ['config' => self::noTmpl($config + $lock + [
+            'componentType' => 'field',
+            'dataType' => 'text',
+        ])]]];
+        $out = [self::FAQ => [
+            'arguments' => ['data' => ['config' => self::noTmpl([
+                'componentType' => 'dynamicRows',
+                'label' => __('FAQ'),
+                'addButtonLabel' => __('Add question'),
+                'renderDefaultRecord' => false,
+                'recordTemplate' => 'record',
+                // Rows live at <data scope>.<component name>: smc_seolite.smc_faq.
+                'dataScope' => self::SCOPE,
+                'scopeLabel' => $this->storeManager->isSingleStoreMode() ? '' : __('[STORE VIEW]'),
+                'additionalClasses' => 'smc-faq',
+                'sortOrder' => 900,
+            ] + ($storeId > 0 ? ['imports' => ['disabled' => '${ $.parentName }.' . self::FAQ . '_default:checked', '__disableTmpl' => ['disabled' => false]]] : []))]],
+            'children' => ['record' => [
+                'arguments' => ['data' => ['config' => [
+                    'componentType' => 'container',
+                    'component' => 'Magento_Ui/js/dynamic-rows/record',
+                    'isTemplate' => true,
+                    'is_collection' => true,
+                    'positionProvider' => 'position',
+                    'dataScope' => '',
+                ]]],
+                'children' => [
+                    'question' => $field([
+                        'formElement' => 'input',
+                        'label' => __('Question'),
+                        'dataScope' => 'question',
+                        'sortOrder' => 10,
+                        'validation' => ['required-entry' => true, 'max_text_length' => MetaStore::FAQ_MAX_QUESTION],
+                    ]),
+                    'answer' => $field([
+                        'formElement' => 'textarea',
+                        'label' => __('Answer'),
+                        'dataScope' => 'answer',
+                        'rows' => 3,
+                        'sortOrder' => 20,
+                        'validation' => ['required-entry' => true, 'max_text_length' => MetaStore::FAQ_MAX_ANSWER],
+                    ]),
+                    'position' => $field([
+                        'formElement' => 'input',
+                        'dataType' => 'number',
+                        'dataScope' => 'position',
+                        'visible' => false,
+                        'sortOrder' => 30,
+                    ]),
+                    // The delete button template has no disable binding: hidden while the list is locked.
+                    'action_delete' => ['arguments' => ['data' => ['config' => [
+                        'componentType' => 'actionDelete',
+                        'dataType' => 'text',
+                        'label' => '',
+                        'fit' => true,
+                        'sortOrder' => 40,
+                    ] + ($storeId > 0 ? ['imports' => [
+                        'visible' => '!ns = ${ $.ns }, index = ' . self::FAQ . ':disabled',
+                        '__disableTmpl' => ['visible' => false],
+                    ]] : [])]]],
+                ],
+            ]],
+        ]];
+        if ($storeId > 0) {
+            $out[self::FAQ . '_default'] = ['arguments' => ['data' => ['config' => self::noTmpl([
+                'componentType' => 'field',
+                'formElement' => 'checkbox',
+                'prefer' => 'checkbox',
+                'dataType' => 'boolean',
+                'description' => __('Use Default Value'),
+                'valueMap' => ['true' => '1', 'false' => '0'],
+                'default' => $useDefault ? '1' : '0',
+                // Not stored: only what it exports, the flag the save reads like the other fields' Use Default.
+                'dataScope' => self::SCOPE . '.' . self::FAQ . '_default',
+                'exports' => ['value' => '${ $.provider }:data.use_default.' . self::FAQ, '__disableTmpl' => ['value' => false]],
+                'sortOrder' => 901,
+            ])]]];
+        }
         return $out;
     }
 
@@ -302,6 +435,7 @@ class PanelBuilder
                     'dataType' => 'text',
                     'dataScope' => self::SCOPE . '.translations.' . $sid,
                     'label' => (string)$s->getName(),
+                    'caption' => (string)__('(none)'),
                     'options' => $this->translationOptions($type, $id, $sid),
                 ])]]];
                 $linked = isset($group[$sid]) && $group[$sid] !== $id;
@@ -354,7 +488,8 @@ class PanelBuilder
     }
 
     /**
-     * Entities assigned to a store view (or to all), the edited one left out.
+     * Entities assigned explicitly to a store view (not those on all store views, nor the CMS system pages), the
+     * edited one left out.
      *
      * @param string $type
      * @param int $id
@@ -364,7 +499,9 @@ class PanelBuilder
     private function translationOptions(string $type, int $id, int $storeId): array
     {
         $key = self::TRANSLATED[$type][1];
-        $options = [['value' => '', 'label' => (string)__('(none)')]];
+        // "(none)" is the select's caption, not an option: a value-'' option makes Magento's select (knockout) fall
+        // back to the first real option, which then gets saved as a link nobody picked.
+        $options = [];
         $rows = $this->resource->getConnection()->fetchAll($this->assignable($type, $storeId)->where("e.$key <> ?", $id));
         foreach ($rows as $row) {
             $options[] = [
@@ -378,7 +515,7 @@ class PanelBuilder
     /**
      * @param string $type
      * @param int $storeId
-     * @return \Magento\Framework\DB\Select entities assigned to the store view or to all
+     * @return \Magento\Framework\DB\Select entities assigned explicitly to the store view
      */
     private function assignable(string $type, int $storeId)
     {
@@ -387,10 +524,29 @@ class PanelBuilder
         if ($type === 'cms_page') {
             return $db->select()->from(['e' => $this->resource->getTableName($table)], [$key, 'title', 'identifier', 'is_active'])
                 ->join(['s' => $this->resource->getTableName('cms_page_store')], 's.page_id = e.page_id', [])
-                ->where('s.store_id IN (?)', [0, $storeId])->group('e.page_id')->order('e.title');
+                ->where('s.store_id = ?', $storeId)->where('e.identifier NOT IN (?)', $this->systemIdentifiers($storeId))
+                ->group('e.page_id')->order('e.title');
         }
         return $db->select()->from(['e' => $this->resource->getTableName($table)], [$key, 'title' => 'name', 'identifier' => 'url_key', 'is_active' => 'enabled'])
-            ->where('FIND_IN_SET(?, e.store_ids) OR FIND_IN_SET(0, e.store_ids)', $storeId)->order('e.name');
+            ->where('FIND_IN_SET(?, e.store_ids)', $storeId)->order('e.name');
+    }
+
+    /**
+     * Identifiers of the CMS system pages (no-route, home, no-cookies); the setting may be "identifier|id".
+     *
+     * @param int $storeId
+     * @return string[] never empty (an empty IN () is invalid SQL)
+     */
+    private function systemIdentifiers(int $storeId): array
+    {
+        $out = [''];
+        foreach (['cms_no_route', 'cms_home_page', 'cms_no_cookies'] as $name) {
+            $value = trim(explode('|', (string)$this->scopeConfig->getValue('web/default/' . $name, ScopeInterface::SCOPE_STORE, $storeId))[0]);
+            if ($value !== '') {
+                $out[] = $value;
+            }
+        }
+        return $out;
     }
 
     /**
@@ -403,7 +559,7 @@ class PanelBuilder
     public static function noTmpl(array $config): array
     {
         $keys = [];
-        foreach (['label', 'placeholder', 'notice'] as $key) {
+        foreach (['label', 'placeholder', 'notice', 'caption'] as $key) {
             if (isset($config[$key])) {
                 $config[$key] = self::inert((string)$config[$key]);
                 $keys[$key] = true;

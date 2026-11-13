@@ -168,6 +168,15 @@
                 <div class="smc-info" data-bind="i18n: 'X/Twitter reads these Open Graph tags; the module adds twitter:card and the @account from settings.'"></div>
             </section>
 
+            <!-- ko if: field('smc_faq') -->
+            <section class="smc-card">
+                <div class="smc-card-h"><h3 translate="'FAQ'"></h3><p translate="'Questions and answers of this page, shown on the storefront when the FAQ settings allow it.'"></p></div>
+                <!-- ko with: field('smc_faq_default') --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko -->
+                <!-- The dynamic-rows template reads its component as "element", as a fieldset's foreach names it. -->
+                <!-- ko foreach: {data: [field('smc_faq')], as: 'element'} --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko -->
+            </section>
+            <!-- /ko -->
+
             <!-- ko if: panel.translations -->
             <section class="smc-card">
                 <div class="smc-card-h"><h3 translate="'Alternate languages (hreflang)'"></h3><p text="panel.translations.intro"></p></div>

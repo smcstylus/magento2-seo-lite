@@ -18,6 +18,9 @@
                     <resource id="SMCstylus_SeoLite::seo" title="SEO" sortOrder="400">
                         <resource id="SMCstylus_SeoLite::settings" title="Settings" sortOrder="10"/>
                         <resource id="SMCstylus_SeoLite::audit" title="Audit" sortOrder="20"/>
+                        <resource id="SMCstylus_SeoLite::search_console" title="Search Console" sortOrder="21"/>
+                        <resource id="SMCstylus_SeoLite::ai_drafts" title="AI drafts" sortOrder="22"/>
+                        <resource id="SMCstylus_SeoLite::not_found" title="404 log" sortOrder="25"/>
                         <resource id="SMCstylus_SeoLite::panel" title="AI in the SMCstylus SEO panel" sortOrder="30"/>
                         <resource id="SMCstylus_SeoLite::help" title="Help" sortOrder="40"/>
                         <resource id="SMCstylus_SeoLite::about" title="About Page" sortOrder="50"/>

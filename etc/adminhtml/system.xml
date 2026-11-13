@@ -116,6 +116,10 @@
                     <label>Noindex pagination beyond page</label>
                     <source_model>SMCstylus\SeoLite\Model\Config\Source\PaginationAfter</source_model>
                 </field>
+                <field id="noindex_404" translate="label comment" type="select" sortOrder="35" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Noindex for the 404 page</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[The "page not found" page gets noindex, follow instead of Magento's index, follow.]]></comment>
+                </field>
                 <field id="default_product_index" translate="label" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Default for products</label>
                     <source_model>SMCstylus\SeoLite\Model\Config\Source\RobotsDefault</source_model>
@@ -123,6 +127,17 @@
                 <field id="default_category_index" translate="label" type="select" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Default for categories</label>
                     <source_model>SMCstylus\SeoLite\Model\Config\Source\RobotsDefault</source_model>
+                </field>
+            </group>
+            <group id="canonical" translate="label" sortOrder="45" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Canonical</label>
+                <field id="keep_page_with_params" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Keep the page number with extra parameters</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Yes: page 2 of a listing keeps ?p=2 in the canonical when the URL also has tracking, unknown or sort/limit parameters (filters still point to the unfiltered page). No: any extra parameter drops the page number, as before.]]></comment>
+                </field>
+                <field id="ignored_params" translate="label comment" type="textarea" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Ignored parameters</label>
+                    <comment><![CDATA[One name per line; a trailing * matches a prefix (utm_*). These never count as filters, even when a filterable attribute has the same code.]]></comment>
                 </field>
             </group>
             <group id="hreflang" translate="label" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
@@ -138,6 +153,10 @@
                 <field id="language_code" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Language code</label>
                     <comment><![CDATA[Override only for a regional code, e.g. fr-BE. Empty: the language of the store view locale.]]></comment>
+                </field>
+                <field id="paginated" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>hreflang on paginated listings</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Yes: page N of a category or Blog listing points to page N in every language, and filtered pages get no hreflang. No: every page points to page 1.]]></comment>
                 </field>
                 <field id="match_cms_by_identifier" translate="label comment" type="select" sortOrder="50" showInDefault="1" canRestore="1">
                     <label>Match CMS pages by same identifier</label>
@@ -185,6 +204,10 @@
                     <label>BlogPosting</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                     <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\BlogOnly</frontend_model><comment><![CDATA[Shown only when SMCstylus Blog is installed.]]></comment>
+                </field>
+                <field id="faq_page" translate="label comment" type="select" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>FAQPage</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[From the product's or category's own questions (FAQ group), only when they are shown on the page; never from the general FAQ block.]]></comment>
                 </field>
             </group>
             <group id="organization" translate="label comment" sortOrder="72" showInDefault="1" showInWebsite="1" showInStore="1">
@@ -377,6 +400,203 @@
                     <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\Agents</frontend_model>
                     <backend_model>Magento\Config\Model\Config\Backend\Serialized\ArraySerialized</backend_model>
                     <comment><![CDATA[The AI language is always the store view locale. Each agent is a set of instructions the panel can use.]]></comment>
+                </field>
+            </group>
+            <group id="ai_bulk" translate="label comment" sortOrder="91" showInDefault="1">
+                <label>AI drafts</label>
+                <comment><![CDATA[Drafts generated in the background from the Audit grid (action "Generate missing with AI (drafts)") and reviewed in SMCstylus Tools > SEO > AI drafts. A cron job sends the queued drafts to the AI provider; nothing is written to a product, category or page before an admin approves it. Uses the provider, model and first agent of the AI group.]]></comment>
+                <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" canRestore="1">
+                    <label>Enable AI drafts</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="batch_size" translate="label comment" type="text" sortOrder="20" showInDefault="1" canRestore="1">
+                    <label>Drafts per cron run</label>
+                    <validate>validate-digits validate-greater-than-zero</validate>
+                    <comment><![CDATA[The job runs every minute; a run still busy makes the next one skip.]]></comment>
+                </field>
+                <field id="pause_ms" translate="label" type="text" sortOrder="30" showInDefault="1" canRestore="1">
+                    <label>Pause between calls (ms)</label>
+                    <validate>validate-digits</validate>
+                </field>
+                <field id="max_attempts" translate="label comment" type="text" sortOrder="40" showInDefault="1" canRestore="1">
+                    <label>Maximum attempts</label>
+                    <validate>validate-digits validate-greater-than-zero</validate>
+                    <comment><![CDATA[A timeout, a server error or an unusable answer puts the draft back in the queue until this many calls were made; then it is marked failed. A rate limit (429) costs no attempt: the whole queue waits until the provider's reset time when it gives one, otherwise 15 minutes, doubled after each new limit, at most 6 hours.]]></comment>
+                </field>
+            </group>
+            <group id="audit" translate="label comment" sortOrder="92" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Audit: content checks</label>
+                <comment><![CDATA[Checks of the text of products and categories in the SEO audit. They run at the next rebuild of the audit (button or nightly cron). Words are counted without HTML, style and script blocks.]]></comment>
+                <field id="content_check" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Flag products with short content</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="min_words_product" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Product description: minimum words</label>
+                    <validate>validate-digits</validate>
+                    <comment><![CDATA[0 flags only an empty description. Also the minimum length for the duplicate content check.]]></comment>
+                </field>
+                <field id="min_words_short" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Product short description: minimum words</label>
+                    <validate>validate-digits</validate>
+                    <comment><![CDATA[0 does not check the short description.]]></comment>
+                </field>
+                <field id="category_check" translate="label" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Flag categories with short content</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="min_words_category" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Category description: minimum words</label>
+                    <validate>validate-digits</validate>
+                    <comment><![CDATA[0 flags only an empty description (many categories are meant to show products only).]]></comment>
+                </field>
+                <field id="duplicate_content" translate="label comment" type="select" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Flag duplicate content</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[The same description on another product (or category) of the store view. Only texts with at least the minimum number of words are compared (categories: the larger of the category and product minimums), so shared standard sentences stay out.]]></comment>
+                </field>
+                <field id="image_label_check" translate="label comment" type="select" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Flag images without their own label</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Information only. Magento shows the product name as alt text for an image without a label, so these images are not without alt; they all share the product name. Off by default: almost every product is listed.]]></comment>
+                </field>
+            </group>
+            <group id="not_found" translate="label comment" sortOrder="93" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>404 log</label>
+                <comment><![CDATA[Records the storefront paths that answer "page not found" (GET only, without the query string), so they can be redirected from SMCstylus Tools > SEO > 404 log. One database write per 404.]]></comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable the 404 log</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Also needs the module to be enabled (General).]]></comment>
+                </field>
+                <field id="max_rows" translate="label comment" type="text" sortOrder="20" showInDefault="1" canRestore="1">
+                    <label>Maximum rows</label>
+                    <validate>validate-digits</validate>
+                    <comment><![CDATA[When the log holds this many paths, new paths are no longer added; known paths keep counting. Empty or 0 uses the default (20000), so the log never stops silently.]]></comment>
+                </field>
+                <field id="retention_days" translate="label comment" type="text" sortOrder="30" showInDefault="1" canRestore="1">
+                    <label>Keep rarely hit paths for (days)</label>
+                    <validate>validate-digits</validate>
+                    <comment><![CDATA[A daily job deletes new paths with fewer hits than the minimum below and no hit in this many days. 0 = never delete.]]></comment>
+                </field>
+                <field id="min_hits_keep" translate="label" type="text" sortOrder="40" showInDefault="1" canRestore="1">
+                    <label>Minimum hits to keep a path</label>
+                    <validate>validate-digits</validate>
+                </field>
+                <field id="ignore_patterns" translate="label comment" type="textarea" sortOrder="50" showInDefault="1" canRestore="1">
+                    <label>Ignore paths matching</label>
+                    <comment><![CDATA[One regular expression per line, without delimiters, case-insensitive, tested on the path without the leading slash (e.g. ^wp- or \.php$). Default: scripts, static files and hidden files that bots probe.]]></comment>
+                </field>
+            </group>
+            <group id="product_redirect" translate="label comment" sortOrder="94" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Automatic 301 for products</label>
+                <comment><![CDATA[Sends visitors and search engines from the URL of a disabled or deleted product to its category instead of a "page not found".]]></comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Redirect disabled products</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Decided on each visit, nothing is saved: when the product is enabled again its page answers normally. The redirect is sent with no-store, so neither the page cache nor browsers keep it. Pages already in the full page cache show the redirect only after the cache is cleaned: clean it after enabling. Also needs the module to be enabled (General).]]></comment>
+                </field>
+                <field id="target" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Redirect to</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\ProductRedirectTarget</source_model>
+                    <comment><![CDATA[The same category as the breadcrumb: the deepest active category of the product in this store view.]]></comment>
+                </field>
+                <field id="on_delete" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Redirect deleted products</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[When a product is deleted, each of its URLs becomes a permanent redirect in Marketing > URL Rewrites (description "SMCstylus SEO 404 redirect"). A URL that already has another rewrite is left alone. Also needs the module to be enabled (General).]]></comment>
+                </field>
+            </group>
+            <group id="image_alt" translate="label comment" sortOrder="95" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Image alt text</label>
+                <comment><![CDATA[Fills the alt text of product images that have no label of their own, at render time (nothing is saved). Images with a label are never changed. Variables: {name} {sep} {store} {brand} {price} {category} {short_description} {n} (position of the image) and {attribute:CODE} (option text of a select attribute, the raw value otherwise). The text is plain text: quotes and angle brackets are removed. The result shows on cached pages after the full page cache is cleaned.]]></comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable for the product page gallery</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Also needs the module to be enabled (General).]]></comment>
+                </field>
+                <field id="gallery_template" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Gallery alt template</label>
+                    <comment><![CDATA[Use {n} so the images of one product do not all get the same text.]]></comment>
+                </field>
+                <field id="listing_enabled" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable for product listings</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Category, search and related product lists that use the Magento image label; it also affects the images of the cart, mini cart and wishlist. Needs "Enable for the product page gallery" to be on as well. Cards whose theme template writes its own alt text are not affected.]]></comment>
+                </field>
+                <field id="listing_template" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Listing alt template</label>
+                    <comment><![CDATA[Only data already loaded is used; {category}, {n} and {price} are not available in listings.]]></comment>
+                </field>
+            </group>
+            <group id="faq" translate="label comment" sortOrder="96" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>FAQ</label>
+                <comment><![CDATA[Questions and answers per product and category, edited in the SMCstylus SEO panel (plain text). On product pages: the product's questions, then its category's, then the general block, in a "detailed info" tab; on category pages: the category's questions under the product list.]]></comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable FAQ</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[The storefront output also needs the module to be enabled (General).]]></comment>
+                </field>
+                <field id="product" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Product questions</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="category" translate="label" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Category questions</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="category_on_product" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Show the category's questions on product pages</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[The same category as the breadcrumb. Needs "Category questions" to be on.]]></comment>
+                </field>
+                <field id="generic_block" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>General FAQ block (CMS block identifier)</label>
+                    <comment><![CDATA[Shown on product pages after the product's and category's questions. Empty = none.]]></comment>
+                </field>
+            </group>
+            <group id="indexnow" translate="label comment" sortOrder="97" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>IndexNow</label>
+                <comment><![CDATA[Tells Bing, Yandex, Seznam, Naver and other IndexNow search engines (not Google) about new and changed URLs. Saving a product, category, CMS page or Blog entity only queues its store-view URLs; a job every 10 minutes sends them, one request per host (https hosts only, a store view that shares its host with another is sent once). The key file is served at https://your-host/{key}.txt while the switch is on. If the domain redirects visitors by country (GeoIPRedirect), exclude the path /{key}.txt there (or every .txt path), otherwise the search engine gets a redirect instead of the key and refuses the requests.]]></comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable IndexNow</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <backend_model>SMCstylus\SeoLite\Model\Config\Backend\IndexNowKey</backend_model>
+                    <comment><![CDATA[Per store view. Keep it off on test and development sites.]]></comment>
+                </field>
+                <field id="key" translate="label comment" type="text" sortOrder="20" showInDefault="1">
+                    <label>Key</label>
+                    <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\ReadOnlyField</frontend_model>
+                    <comment><![CDATA[Generated the first time the switch is saved (any scope). The same key serves every store view.]]></comment>
+                </field>
+                <field id="regenerate" translate="label comment" type="select" sortOrder="30" showInDefault="1">
+                    <label>Generate a new key</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <backend_model>SMCstylus\SeoLite\Model\Config\Backend\IndexNowRegenerate</backend_model>
+                    <comment><![CDATA[Yes + Save replaces the key; the old key file stops being served.]]></comment>
+                </field>
+            </group>
+            <group id="search_console" translate="label comment" sortOrder="98" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Google Search Console</label>
+                <comment><![CDATA[A nightly job (02:10, before the audit) reads from Google Search Console the clicks, impressions, CTR and average position of every page over the last 28 days (data ends 3 days ago: Google needs 2 to 3 days), and the top 10 search queries of each page. They show in SMCstylus Tools > SEO > Search Console, in the Clicks and Position columns of the Audit, and in the AI prompts. Uses the Google service account key of Stores > Configuration > SMCstylus > Main Core > Google (one key for every SMCstylus module): enable the "Google Search Console API" for it in Google Cloud, then add the service account's e-mail as a user of each property in Search Console (Settings > Users and permissions; read access is enough).]]></comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable Search Console</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Per store view: a store view switched off is not read.]]></comment>
+                </field>
+                <field id="property" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Property</label>
+                    <comment><![CDATA[As written in Search Console: https://www.example.com/ (URL prefix) or sc-domain:example.com (domain). Empty = the secure base URL of the store view. Store views with the same property are read once.]]></comment>
+                </field>
+                <field id="opportunity_ctr" translate="label comment" type="text" sortOrder="40" showInDefault="1" canRestore="1">
+                    <label>Opportunity: CTR below (%)</label>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                    <comment><![CDATA[The "Opportunities" filter of the Search Console page lists the pages in position 5 to 20 with a CTR below this value: a better title and description can bring them more clicks.]]></comment>
+                </field>
+                <field id="test" translate="label comment" type="button" sortOrder="50" showInDefault="1">
+                    <label>Connection</label>
+                    <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\GscTestButton</frontend_model>
+                    <comment><![CDATA[Tests the key of Main Core > Google on every property of the store views where Search Console is on: save first.]]></comment>
                 </field>
             </group>
             <group id="legacy" translate="label comment" sortOrder="100" showInDefault="1">

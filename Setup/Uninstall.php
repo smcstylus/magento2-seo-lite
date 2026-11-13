@@ -25,10 +25,17 @@ class Uninstall implements UninstallInterface
     {
         $setup->startSetup();
         $db = $setup->getConnection();
-        foreach (['smcstylus_seolite_meta', 'smcstylus_seolite_translation', 'smcstylus_seolite_audit'] as $table) {
+        $tables = [
+            'smcstylus_seolite_meta', 'smcstylus_seolite_translation', 'smcstylus_seolite_audit',
+            'smcstylus_seolite_ai_draft', 'smcstylus_seolite_not_found', 'smcstylus_seolite_indexnow_queue',
+            'smcstylus_seolite_gsc',
+        ];
+        foreach ($tables as $table) {
             $db->dropTable($setup->getTable($table));
         }
+        // smc_seolite/* covers every setting, the IndexNow key included; the AI cron group may have its own rows
         $db->delete($setup->getTable('core_config_data'), ['path LIKE ?' => 'smc\_seolite/%']);
+        $db->delete($setup->getTable('core_config_data'), ['path LIKE ?' => 'system/cron/smcstylus\_seolite\_ai/%']);
         $db->delete($setup->getTable('flag'), ['flag_code IN (?)' => ['smc_seolite_legacy_cleanup', 'smc_seolite_audit_last']]);
         $setup->endSetup();
     }

@@ -16,7 +16,47 @@
         <arguments>
             <argument name="collections" xsi:type="array">
                 <item name="smcstylus_seolite_audit_listing_data_source" xsi:type="string">SMCstylus\SeoLite\Ui\DataProvider\AuditSearchResult</item>
+                <item name="smcstylus_seolite_not_found_listing_data_source" xsi:type="string">SMCstylus\SeoLite\Ui\DataProvider\NotFoundSearchResult</item>
+                <item name="smcstylus_seolite_ai_draft_listing_data_source" xsi:type="string">SMCstylus\SeoLite\Ui\DataProvider\AiDraftSearchResult</item>
+                <item name="smcstylus_seolite_gsc_listing_data_source" xsi:type="string">SMCstylus\SeoLite\Ui\DataProvider\GscSearchResult</item>
             </argument>
         </arguments>
+    </type>
+    <virtualType name="SMCstylus\SeoLite\Ui\DataProvider\NotFoundSearchResult" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">smcstylus_seolite_not_found</argument>
+            <argument name="resourceModel" xsi:type="string">SMCstylus\SeoLite\Model\ResourceModel\NotFound</argument>
+        </arguments>
+    </virtualType>
+    <type name="SMCstylus\SeoLite\Controller\Adminhtml\Notfound\Mass">
+        <arguments>
+            <argument name="collection" xsi:type="object" shared="false">SMCstylus\SeoLite\Ui\DataProvider\NotFoundSearchResult</argument>
+        </arguments>
+    </type>
+    <virtualType name="SMCstylus\SeoLite\Ui\DataProvider\AiDraftSearchResult" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">smcstylus_seolite_ai_draft</argument>
+            <argument name="resourceModel" xsi:type="string">SMCstylus\SeoLite\Model\ResourceModel\AiDraft</argument>
+        </arguments>
+    </virtualType>
+    <type name="SMCstylus\SeoLite\Controller\Adminhtml\Draft\Mass">
+        <arguments>
+            <argument name="collection" xsi:type="object" shared="false">SMCstylus\SeoLite\Ui\DataProvider\AiDraftSearchResult</argument>
+        </arguments>
+    </type>
+    <virtualType name="SMCstylus\SeoLite\Ui\DataProvider\GscSearchResult" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
+        <arguments>
+            <argument name="mainTable" xsi:type="string">smcstylus_seolite_gsc</argument>
+            <argument name="resourceModel" xsi:type="string">SMCstylus\SeoLite\Model\ResourceModel\Gsc</argument>
+        </arguments>
+    </virtualType>
+    <type name="SMCstylus\SeoLite\Controller\Adminhtml\Gsc\AiDrafts">
+        <arguments>
+            <argument name="collection" xsi:type="object" shared="false">SMCstylus\SeoLite\Ui\DataProvider\GscSearchResult</argument>
+        </arguments>
+    </type>
+    <!-- Deleted products: paths read before Magento drops the rewrites, 301 rows written after the delete. -->
+    <type name="Magento\Catalog\Model\ResourceModel\Product">
+        <plugin name="smcstylus_seolite_product_delete_redirect" type="SMCstylus\SeoLite\Plugin\Catalog\ProductDeleteRedirect"/>
     </type>
 </config>

@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – FAQ under the product list of category pages.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<!-- The block prints nothing when SeoLite or the category FAQ is off. Last in content (after="-") rather than
+     after="category.products": layered-navigation modules move the product list into their own wrapper, where
+     "after" a named block would no longer hold. -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content">
+            <block class="SMCstylus\SeoLite\Block\Faq" name="smcstylus.seolite.faq" after="-">
+                <arguments>
+                    <argument name="heading" xsi:type="string" translate="true">Frequently Asked Questions</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,13 @@
+/* SMCstylus_SeoLite - FAQ accordion (.faq-acc markup), neutral look. Copyright (c) 2026 Mihai Calin Simion, MIT, see the LICENSE file. */
+.smc-seolite-faq .faq-acc + .faq-acc{margin-top:10px}
+.smc-seolite-faq .faq-acc .faq-acc-item{padding:0 0 10px;position:relative;clear:both;background:transparent;border:0;margin:0}
+.smc-seolite-faq .faq-acc .faq-acc-q{transition:.15s ease-out;padding:12px 34px 12px 15px;border:0;border-left:3px solid #333;display:block;width:100%;height:auto;text-align:left;font-size:1.1em;min-height:20px;position:relative;cursor:pointer;font-weight:600;background:#f9f9f9;color:#333;font-family:inherit;line-height:inherit;-webkit-appearance:none;appearance:none}
+.smc-seolite-faq .faq-acc .faq-acc-q::before{content:"";position:absolute;font-size:8px;top:calc(50% + .25em);right:14px;border-top:1px solid;border-right:1px solid;border-color:#333;width:1em;height:1em;transition:transform .3s,top .3s;backface-visibility:hidden;transform:translate3d(0,-50%,0) rotate(-45deg);transform-origin:center center}
+.smc-seolite-faq .faq-acc .faq-acc-q:hover,.smc-seolite-faq .faq-acc .faq-acc-item.open .faq-acc-q{background:#333;color:#fff}
+.smc-seolite-faq .faq-acc .faq-acc-q:hover::before{border-color:#fff}
+.smc-seolite-faq .faq-acc .faq-acc-item.open .faq-acc-q::before{top:calc(50% - .75em);transform:rotate(135deg);border-color:#fff}
+.smc-seolite-faq .faq-acc .faq-acc-caret{display:none}
+.smc-seolite-faq .faq-acc .faq-acc-a{max-height:0;overflow:hidden;transition:max-height .3s ease}
+.smc-seolite-faq .faq-acc .faq-acc-a-inner{padding:10px 0}
+.smc-seolite-faq .faq-acc .faq-acc-a-inner p:last-child{margin-bottom:0}
+@media (prefers-reduced-motion:reduce){.smc-seolite-faq .faq-acc .faq-acc-a,.smc-seolite-faq .faq-acc .faq-acc-q::before{transition:none}}

@@ -16,7 +16,8 @@ use Magento\Framework\Data\OptionSourceInterface;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
- * Filter options of the audit grid; $kind = problem|entity|store (virtual types in etc/adminhtml/di.xml).
+ * Filter options of the audit, 404 log and AI drafts grids; $kind = problem|entity|store|state|draft_status|draft_field|opportunity
+ * (virtual types in etc/adminhtml/di.xml).
  */
 class Options implements OptionSourceInterface
 {
@@ -29,8 +30,18 @@ class Options implements OptionSourceInterface
         'duplicate_description' => 'Duplicate description',
         'noindex' => 'Noindex',
         'missing_translation' => 'Missing in a language',
+        'content_too_short' => 'Content too short',
+        'short_description_too_short' => 'Short description too short',
+        'duplicate_content' => 'Duplicate content',
+        'image_no_label' => 'Images without own label',
     ];
     public const ENTITY_LABELS = ['product' => 'Product', 'category' => 'Category', 'cms_page' => 'CMS page', 'blog_post' => 'Blog post'];
+    public const STATE_LABELS = ['new' => 'New', 'redirected' => 'Redirected', 'ignored' => 'Ignored'];
+    public const DRAFT_STATUS_LABELS = ['queued' => 'Queued', 'ready' => 'Ready for review', 'failed' => 'Failed', 'applied' => 'Applied', 'rejected' => 'Rejected'];
+    public const DRAFT_FIELD_LABELS = [
+        'meta_title' => 'SEO title', 'meta_description' => 'Meta description', 'description' => 'Description',
+        'short_description' => 'Short description', 'faq' => 'FAQ', 'image_alt' => 'Image alt text',
+    ];
 
     /** @var StoreManagerInterface */
     private StoreManagerInterface $storeManager;
@@ -61,7 +72,14 @@ class Options implements OptionSourceInterface
             }
             return $options;
         }
-        $labels = $this->kind === 'entity' ? self::ENTITY_LABELS : self::PROBLEM_LABELS;
+        $labels = match ($this->kind) {
+            'entity' => self::ENTITY_LABELS,
+            'state' => self::STATE_LABELS,
+            'draft_status' => self::DRAFT_STATUS_LABELS,
+            'draft_field' => self::DRAFT_FIELD_LABELS,
+            'opportunity' => ['1' => 'Opportunities'],
+            default => self::PROBLEM_LABELS,
+        };
         foreach ($labels as $value => $label) {
             $options[] = ['value' => $value, 'label' => __($label)];
         }

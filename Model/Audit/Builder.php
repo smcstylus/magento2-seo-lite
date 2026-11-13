@@ -42,11 +42,27 @@ use SMCstylus\SeoLite\Model\Resolver\Context;
  *  - noindex: the resolved robots start with NOINDEX;
  *  - missing_translation: the website has another active store view where the entity has no hreflang alternate (same
  *    rule as Hreflang::forEntity: product/category visible with an own URL rewrite there, CMS by manual group or same
- *    identifier, Blog by manual group). Skipped while hreflang is switched off for the store view.
+ *    identifier, Blog by manual group). Skipped while hreflang is switched off for the store view;
+ *  - content_too_short (products, categories; settings group audit): description words (Unicode letters/digits, after
+ *    removing style/script blocks, tags and entities) below the minimum, 0 = only an empty text; products can also
+ *    set a minimum for the short description;
+ *  - short_description_too_short (products, own minimum, 0 = off): short description words below the minimum, its own
+ *    word count in short_words;
+ *  - duplicate_content: the same normalised description on another product/category of the store view, compared only
+ *    for texts with at least the minimum number of words (categories: the larger of the category and product minimums,
+ *    so short standard sentences stay out);
+ *  - image_no_label (off by default): enabled gallery images with no label in the store view (store, else default).
+ *    Not the same as no alt: the storefront falls back to the product name.
+ * PROBLEMS lists the codes of the base checks; the three content codes are listed when their switch is on
+ * (Config::auditCodes).
  */
 class Builder
 {
     public const TITLE_MAX = 60;
+    /** Opening or closing block-level tag (and br/hr): a word boundary in the visible text. */
+    private const BLOCK_TAG = '~<(?=/?(?:p|div|br|hr|li|ul|ol|dl|dt|dd|h[1-6]|table|thead|tbody|tfoot|tr|td|th|caption|'
+        . 'section|article|aside|header|footer|nav|main|figure|figcaption|blockquote|pre|address|details|summary|form|'
+        . 'fieldset|legend|option)\b)~i';
     public const DESCRIPTION_MAX = 160;
     public const PROBLEMS = [
         'missing_title', 'missing_description', 'title_too_long', 'description_too_long',
@@ -167,6 +183,7 @@ class Builder
         $blog = $this->modules->isEnabled('SMCstylus_Blog')
             && $this->resource->getConnection()->isTableExists($this->resource->getTableName('smcstylus_blog_post'));
         $builtAt = date('Y-m-d H:i:s');
+        $gsc = $this->searchConsole();
         $out = [];
         $visible = ['product' => [], 'category' => []];
         // Product/category visibility of every store view first: missing_translation looks at the other views.
@@ -196,9 +213,38 @@ class Builder
                     function (int $id) use ($type, $sid, $others, $visible, $rewrites): array {
                         return $this->missingIn($type, $id, $sid, $others, $visible, $rewrites);
                     },
-                    $builtAt
+                    $builtAt,
+                    $gsc[$type][$sid] ?? []
                 ));
             }
+        }
+        return $out;
+    }
+
+    /**
+     * Search Console page totals per entity (several URLs of one entity: clicks summed, position weighted by
+     * impressions). Only store views with Search Console on.
+     *
+     * @return array<string,array<int,array<int,array{0:int,1:float}>>> type => store => entity id => [clicks, position]
+     */
+    private function searchConsole(): array
+    {
+        $db = $this->resource->getConnection();
+        $table = $this->resource->getTableName('smcstylus_seolite_gsc');
+        if (!$db->isTableExists($table)) {
+            return [];
+        }
+        $select = $db->select()->from($table, [
+            'entity_type', 'store_id', 'entity_id',
+            'clicks' => new Expression('SUM(clicks)'),
+            'position' => new Expression('IF(SUM(impressions) > 0, SUM(position * impressions) / SUM(impressions), AVG(position))'),
+        ])->where('query = ?', '')->where('entity_id > 0')->group(['entity_type', 'store_id', 'entity_id']);
+        $out = [];
+        foreach ($db->fetchAll($select) as $r) {
+            if (!$this->config->searchConsoleOn((int)$r['store_id'])) {
+                continue;
+            }
+            $out[$r['entity_type']][(int)$r['store_id']][(int)$r['entity_id']] = [(int)$r['clicks'], round((float)$r['position'], 2)];
         }
         return $out;
     }
@@ -211,12 +257,20 @@ class Builder
      * @param array<int,string> $others other active store views of the website (id => code)
      * @param callable $missing fn(int $id): string[] store view codes without an alternate
      * @param string $builtAt
+     * @param array<int,array{0:int,1:float}> $gsc entity id => Search Console clicks, position
      * @return array<int,array<string,mixed>>
      */
-    private function evaluate(string $type, int $sid, array $entities, array $metaRobots, array $others, callable $missing, string $builtAt): array
+    private function evaluate(string $type, int $sid, array $entities, array $metaRobots, array $others, callable $missing, string $builtAt, array $gsc = []): array
     {
         $rows = [];
-        $titleCount = $descCount = [];
+        $titleCount = $descCount = $contentCount = [];
+        $isEav = $type === 'product' || $type === 'category';
+        $minWords = $type === 'product' ? $this->config->audit('min_words_product', $sid) : $this->config->audit('min_words_category', $sid);
+        $checkContent = $type === 'product' ? (bool)$this->config->audit('content_check', $sid) : $type === 'category' && $this->config->audit('category_check', $sid);
+        $checkDup = $isEav && $this->config->audit('duplicate_content', $sid);
+        $minShort = $type === 'product' && $checkContent ? $this->config->audit('min_words_short', $sid) : 0;
+        $minDup = $type === 'category' ? max($minWords, $this->config->audit('min_words_product', $sid)) : $minWords;
+        $checkImages = $type === 'product' && $this->config->audit('image_label_check', $sid);
         $defaultRobots = strtoupper($this->resolver->robots(new Context($type, 0, $sid, new Row())));
         $checkLang = $others && $this->config->hreflangEnabled($sid);
         foreach ($entities as $id => $data) {
@@ -260,6 +314,30 @@ class Builder
             if ($dkey !== '') {
                 $descCount[$dkey] = ($descCount[$dkey] ?? 0) + 1;
             }
+            $words = $shortWords = 0;
+            $ckey = '';
+            if ($isEav && ($checkContent || $checkDup)) {
+                $text = $this->plainText((string)($data['content'] ?? ''));
+                $words = $this->countWords($text);
+                if ($checkContent && ($minWords > 0 ? $words < $minWords : $words === 0)) {
+                    $problems[] = 'content_too_short';
+                }
+                if ($minShort > 0) {
+                    $shortWords = $this->countWords($this->plainText((string)($data['short_description'] ?? '')));
+                    if ($shortWords < $minShort) {
+                        $problems[] = 'short_description_too_short';
+                    }
+                }
+                if ($checkDup && $words > 0 && $words >= $minDup) {
+                    $ckey = md5(mb_strtolower($text));
+                    $contentCount[$ckey] = ($contentCount[$ckey] ?? 0) + 1;
+                }
+            }
+            $imgTotal = $checkImages ? (int)($data['images_total'] ?? 0) : 0;
+            $imgUnl = $checkImages ? (int)($data['images_unlabeled'] ?? 0) : 0;
+            if ($imgUnl > 0) {
+                $problems[] = 'image_no_label';
+            }
             $rows[$id] = [
                 'entity_type' => $type, 'entity_id' => $id, 'store_id' => $sid,
                 'name' => mb_substr((string)($data['name'] ?? $data['title'] ?? ''), 0, 255),
@@ -267,7 +345,10 @@ class Builder
                 'title_len' => min($titleLen, 65535), 'desc_len' => min($descLen, 65535),
                 'problems' => $problems, 'dup_title' => 0, 'dup_desc' => 0, 'approx' => (int)($approxT || $approxD),
                 'missing_in' => $missingIn ? implode(',', $missingIn) : null, 'built_at' => $builtAt,
-                '_key' => $key, '_dkey' => $dkey,
+                'content_words' => min($words, 65535), 'short_words' => min($shortWords, 65535), 'dup_content' => 0,
+                'images_total' => min($imgTotal, 65535), 'images_unlabeled' => min($imgUnl, 65535),
+                'clicks' => isset($gsc[$id]) ? $gsc[$id][0] : null, 'position' => isset($gsc[$id]) ? $gsc[$id][1] : null,
+                '_key' => $key, '_dkey' => $dkey, '_ckey' => $ckey,
             ];
         }
         $out = [];
@@ -280,13 +361,41 @@ class Builder
             if ($row['dup_desc']) {
                 $row['problems'][] = 'duplicate_description';
             }
-            unset($row['_key'], $row['_dkey']);
+            $row['dup_content'] = $row['_ckey'] !== '' && ($contentCount[$row['_ckey']] ?? 0) > 1 ? $contentCount[$row['_ckey']] : 0;
+            if ($row['dup_content']) {
+                $row['problems'][] = 'duplicate_content';
+            }
+            unset($row['_key'], $row['_dkey'], $row['_ckey']);
             if ($row['problems']) {
                 $row['problems'] = implode(',', $row['problems']);
                 $out[] = $row;
             }
         }
         return $out;
+    }
+
+    /**
+     * Visible text of an HTML field: no style/script blocks, no tags, entities decoded, whitespace collapsed. Only
+     * block-level tags and <br> separate words; inline tags inside a word (Wo<b>rd</b>) keep it whole.
+     *
+     * @param string $html
+     * @return string
+     */
+    private function plainText(string $html): string
+    {
+        $text = preg_replace('~<(style|script)\b[^>]*>.*?</\1\s*>~is', ' ', $html) ?? $html;
+        $text = preg_replace(self::BLOCK_TAG, ' <', $text) ?? $text;
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+    }
+
+    /**
+     * @param string $text
+     * @return int words (runs of Unicode letters and digits)
+     */
+    private function countWords(string $text): int
+    {
+        return (int)preg_match_all('/[\p{L}\p{N}]+/u', $text);
     }
 
     /**
@@ -351,7 +460,18 @@ class Builder
         $status = $this->eav($select, 'catalog_product', 'status', $sid);
         $visibility = $this->eav($select, 'catalog_product', 'visibility', $sid);
         $select->where($status . ' = 1')->where($visibility . ' IN (2, 3, 4)');
-        $rows = $this->fetch($select, 'catalog_product', $sid, ['name' => 'name', 'meta_title' => 'meta_title', 'meta_description' => 'meta_description'], 'short_description');
+        $columns = ['name' => 'name', 'meta_title' => 'meta_title', 'meta_description' => 'meta_description'];
+        if ($this->config->audit('content_check', $sid) || $this->config->audit('duplicate_content', $sid)) {
+            $columns['content'] = 'description';
+        }
+        $rows = $this->fetch($select, 'catalog_product', $sid, $columns, 'short_description', $this->config->audit('content_check', $sid) && $this->config->audit('min_words_short', $sid) > 0);
+        if ($this->config->audit('image_label_check', $sid)) {
+            $images = $this->imageLabels($sid);
+            foreach ($rows as $id => &$row) {
+                [$row['images_total'], $row['images_unlabeled']] = $images[$id] ?? [0, 0];
+            }
+            unset($row);
+        }
         if ($this->templatesHave('{category}', $sid)) {
             $first = $db->fetchPairs(
                 $db->select()->from(['cp' => $this->resource->getTableName('catalog_category_product')], ['product_id', new Expression('MIN(cp.category_id)')])
@@ -371,6 +491,34 @@ class Builder
             }
         }
         return $rows;
+    }
+
+    /**
+     * Enabled gallery images per product for the store view: id => [total, without a label]. The label is the store
+     * view one, else the default one; an image disabled in the store view does not count.
+     *
+     * @param int $sid
+     * @return array<int,array{0:int,1:int}>
+     */
+    private function imageLabels(int $sid): array
+    {
+        $db = $this->resource->getConnection();
+        $select = $db->select()
+            ->from(['l' => $this->resource->getTableName('catalog_product_entity_media_gallery_value_to_entity')], ['entity_id'])
+            ->join(['g' => $this->resource->getTableName('catalog_product_entity_media_gallery')], "g.value_id = l.value_id AND g.media_type = 'image' AND g.disabled = 0", [])
+            ->joinLeft(['d' => $this->resource->getTableName('catalog_product_entity_media_gallery_value')], 'd.value_id = l.value_id AND d.entity_id = l.entity_id AND d.store_id = 0', [])
+            ->joinLeft(['s' => $this->resource->getTableName('catalog_product_entity_media_gallery_value')], 's.value_id = l.value_id AND s.entity_id = l.entity_id AND s.store_id = ' . $sid, [])
+            ->where('COALESCE(s.disabled, d.disabled, 0) = 0')
+            ->columns([
+                'total' => new Expression('COUNT(*)'),
+                'unlabeled' => new Expression("COALESCE(SUM(COALESCE(NULLIF(s.label, ''), NULLIF(d.label, ''), '') = ''), 0)"),
+            ])
+            ->group('l.entity_id');
+        $out = [];
+        foreach ($db->fetchAll($select) as $r) {
+            $out[(int)$r['entity_id']] = [(int)$r['total'], (int)$r['unlabeled']];
+        }
+        return $out;
     }
 
     /**
@@ -424,7 +572,11 @@ class Builder
             ->from(['e' => $this->resource->getTableName('catalog_category_entity')], ['id' => 'entity_id'])
             ->where('e.level >= 2')->where('e.path LIKE ?', '1/' . $rootId . '/%');
         $select->where($this->eav($select, 'catalog_category', 'is_active', $sid) . ' = 1');
-        return $this->fetch($select, 'catalog_category', $sid, ['name' => 'name', 'meta_title' => 'meta_title', 'meta_description' => 'meta_description'], 'description');
+        $columns = ['name' => 'name', 'meta_title' => 'meta_title', 'meta_description' => 'meta_description'];
+        if ($this->config->audit('category_check', $sid) || $this->config->audit('duplicate_content', $sid)) {
+            $columns['content'] = 'description';
+        }
+        return $this->fetch($select, 'catalog_category', $sid, $columns, 'description');
     }
 
     /**
@@ -476,16 +628,20 @@ class Builder
      * @param string $entityType
      * @param int $sid
      * @param array<string,string> $columns result key => attribute code
-     * @param string $short attribute loaded as short_description only when a template uses it
+     * @param string $short attribute loaded as short_description only when a template uses it (or $forceShort)
+     * @param bool $forceShort
      * @return array<int,array<string,string>>
      */
-    private function fetch(Select $select, string $entityType, int $sid, array $columns, string $short): array
+    private function fetch(Select $select, string $entityType, int $sid, array $columns, string $short, bool $forceShort = false): array
     {
-        foreach ($columns as $key => $code) {
-            $select->columns([$key => new Expression($this->eav($select, $entityType, $code, $sid))]);
+        $joined = [];
+        if ($forceShort || $this->usesShort($sid)) {
+            $columns['short_description'] = $short;
         }
-        if ($this->usesShort($sid)) {
-            $select->columns(['short_description' => new Expression($this->eav($select, $entityType, $short, $sid))]);
+        foreach ($columns as $key => $code) {
+            // The category short description and the content are the same attribute: join it once.
+            $joined[$code] ??= $this->eav($select, $entityType, $code, $sid);
+            $select->columns([$key => new Expression($joined[$code])]);
         }
         $out = [];
         foreach ($this->resource->getConnection()->fetchAll($select) as $r) {

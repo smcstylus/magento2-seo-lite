@@ -42,10 +42,35 @@
             <argument name="kind" xsi:type="string">store</argument>
         </arguments>
     </virtualType>
+    <virtualType name="SMCstylus\SeoLite\Ui\Audit\StateOptions" type="SMCstylus\SeoLite\Ui\Audit\Options">
+        <arguments>
+            <argument name="kind" xsi:type="string">state</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="SMCstylus\SeoLite\Ui\Audit\DraftStatusOptions" type="SMCstylus\SeoLite\Ui\Audit\Options">
+        <arguments>
+            <argument name="kind" xsi:type="string">draft_status</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="SMCstylus\SeoLite\Ui\Audit\DraftFieldOptions" type="SMCstylus\SeoLite\Ui\Audit\Options">
+        <arguments>
+            <argument name="kind" xsi:type="string">draft_field</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="SMCstylus\SeoLite\Ui\Audit\OpportunityOptions" type="SMCstylus\SeoLite\Ui\Audit\Options">
+        <arguments>
+            <argument name="kind" xsi:type="string">opportunity</argument>
+        </arguments>
+    </virtualType>
     <virtualType name="SMCstylus\SeoLite\Ui\DataProvider\AuditSearchResult" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
         <arguments>
             <argument name="mainTable" xsi:type="string">smcstylus_seolite_audit</argument>
             <argument name="resourceModel" xsi:type="string">SMCstylus\SeoLite\Model\ResourceModel\Audit</argument>
         </arguments>
     </virtualType>
+    <type name="SMCstylus\SeoLite\Controller\Adminhtml\Audit\AiDrafts">
+        <arguments>
+            <argument name="collection" xsi:type="object" shared="false">SMCstylus\SeoLite\Ui\DataProvider\AuditSearchResult</argument>
+        </arguments>
+    </type>
 </config>

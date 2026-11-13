@@ -32,4 +32,26 @@
     <event name="smcstylus_blog_topic_delete_after">
         <observer name="smcstylus_seolite_delete_meta" instance="SMCstylus\SeoLite\Observer\DeleteEntityMeta"/>
     </event>
+    <!-- IndexNow: only queues the store-view URLs (INSERT IGNORE), no HTTP call during a save. -->
+    <event name="catalog_product_save_after">
+        <observer name="smcstylus_seolite_indexnow_queue" instance="SMCstylus\SeoLite\Observer\QueueIndexNow"/>
+    </event>
+    <event name="catalog_category_save_after">
+        <observer name="smcstylus_seolite_indexnow_queue" instance="SMCstylus\SeoLite\Observer\QueueIndexNow"/>
+    </event>
+    <event name="cms_page_save_after">
+        <observer name="smcstylus_seolite_indexnow_queue" instance="SMCstylus\SeoLite\Observer\QueueIndexNow"/>
+    </event>
+    <event name="smcstylus_blog_post_save_after">
+        <observer name="smcstylus_seolite_indexnow_queue" instance="SMCstylus\SeoLite\Observer\QueueIndexNow"/>
+    </event>
+    <event name="smcstylus_blog_category_save_after">
+        <observer name="smcstylus_seolite_indexnow_queue" instance="SMCstylus\SeoLite\Observer\QueueIndexNow"/>
+    </event>
+    <event name="smcstylus_blog_tag_save_after">
+        <observer name="smcstylus_seolite_indexnow_queue" instance="SMCstylus\SeoLite\Observer\QueueIndexNow"/>
+    </event>
+    <event name="smcstylus_blog_topic_save_after">
+        <observer name="smcstylus_seolite_indexnow_queue" instance="SMCstylus\SeoLite\Observer\QueueIndexNow"/>
+    </event>
 </config>

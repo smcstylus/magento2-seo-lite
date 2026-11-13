@@ -136,8 +136,11 @@ class SaveEntityMeta implements ObserverInterface
             }
         }
         $changed = $this->store($type, $entity, $translated ? 0 : (int)$entity->getStoreId(), $posted, $useDefault);
-        if ($translated && is_array($posted['translations'] ?? null)) {
-            $members = $this->storeTranslations($type, $entity, $posted['translations']);
+        // A select set back to "(none)" posts nothing, so with every row unlinked the key is missing: the marker
+        // (added to the form data by PanelBuilder::data()) tells the table was on the form, so missing = none.
+        // Without the marker (panel not on the form) the links stay untouched.
+        if ($translated && (is_array($posted['translations'] ?? null) || !empty($posted[PanelBuilder::TRANSLATIONS_SHOWN]))) {
+            $members = $this->storeTranslations($type, $entity, (array)($posted['translations'] ?? []));
             if ($members) {
                 // Every page that was or now is in the group shows other hreflang links.
                 $this->cleanMembers($type, $members);
@@ -154,6 +157,10 @@ class SaveEntityMeta implements ObserverInterface
                 $this->cache->clean($entity->getIdentities());
             }
             $this->eventManager->dispatch('clean_cache_by_tags', ['object' => $entity]);
+            if ($type === 'category') {
+                // Product pages show the category's FAQ; Category::getIdentities() adds this tag only on data changes.
+                $this->cleanTags([\Magento\Catalog\Model\Category::CACHE_TAG . '_p_' . (int)$entity->getId()]);
+            }
         }
     }
 
@@ -171,11 +178,25 @@ class SaveEntityMeta implements ObserverInterface
     {
         $values = [];
         foreach (MetaStore::FIELDS as $field) {
-            if ($field === 'og_image') {
+            if ($field === 'faq') {
+                // Only through the sanitising branch below, never as a posted raw string.
+                continue;
+            } elseif ($field === 'og_image') {
                 $values[$field] = $this->imagePath($posted[$field] ?? []);
             } elseif (array_key_exists($field, $posted) && is_scalar($posted[$field])) {
                 $values[$field] = (string)$posted[$field];
             }
+        }
+        // The rows post nothing once all are removed: the marker (PanelBuilder::data()) tells the list was on the form.
+        // Switches off (or another entity type): the FAQ is left as it is, like 1.1.1.
+        $faqOn = in_array($type, ['product', 'category'], true) && $this->config->faqOn($type, $storeId ?: null);
+        if (!$faqOn) {
+            // A posted use_default[smc_faq] must not clear the stored list either.
+            $useDefault = array_values(array_diff($useDefault, ['faq']));
+        } elseif (is_array($posted[PanelBuilder::FAQ] ?? null) || !empty($posted[PanelBuilder::FAQ_SHOWN])) {
+            $faq = MetaStore::cleanFaq((array)($posted[PanelBuilder::FAQ] ?? []));
+            // A store view with no rows stores [] ("none here"); empty means "use the default list".
+            $values['faq'] = $faq ? (string)json_encode($faq, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : ($storeId > 0 ? '[]' : '');
         }
         if (isset($values['canonical']) && !$this->isCanonical($values['canonical'] = trim($values['canonical']))) {
             $this->messageManager->addErrorMessage(__('The canonical URL "%1" was ignored: use an http(s) URL or a path starting with /.', $values['canonical']));
@@ -261,7 +282,17 @@ class SaveEntityMeta implements ObserverInterface
             )));
         }
         $prefix = $type === 'cms_page' ? \Magento\Cms\Model\Page::CACHE_TAG : 'smcstylus_' . $type;
-        $tags = array_values(array_unique(array_map(static fn ($id) => $prefix . '_' . (int)$id, $ids)));
+        $this->cleanTags(array_values(array_unique(array_map(static fn ($id) => $prefix . '_' . (int)$id, $ids))));
+    }
+
+    /**
+     * Cleans cache tags in the app cache, the full page cache and Varnish.
+     *
+     * @param string[] $tags
+     * @return void
+     */
+    private function cleanTags(array $tags): void
+    {
         $this->cache->clean($tags);
         $this->eventManager->dispatch('clean_cache_by_tags', ['object' => new class ($tags) implements IdentityInterface {
             /** @var string[] */

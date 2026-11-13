@@ -221,13 +221,14 @@ class Resolver
 
     /**
      * {brand}: the product's `manufacturer` attribute when it has one, else the organization name from settings.
+     * {attribute:CODE}: option text of a select/multiselect attribute, the raw value otherwise (products only).
      * {category}: the product's first assigned category in the store view (no primary category in 1.0.0).
      *
      * @param Context $ctx
      * @param string $tpl the template: only the variables it uses are computed
      * @return array<string,string>
      */
-    private function variables(Context $ctx, string $tpl): array
+    public function variables(Context $ctx, string $tpl): array
     {
         $map = self::MAP[$ctx->type] ?? self::MAP['product'];
         $store = $this->storeManager->getStore($ctx->storeId);
@@ -254,8 +255,29 @@ class Resolver
                 $manufacturer = is_array($manufacturer) ? implode(', ', $manufacturer) : (is_string($manufacturer) ? $manufacturer : '');
                 $vars['brand'] = $manufacturer !== '' ? $manufacturer : $vars['brand'];
             }
+            if (preg_match_all('/\{attribute:(\w+)\}/', $tpl, $found)) {
+                foreach (array_unique($found[1]) as $code) {
+                    $vars['attribute:' . $code] = $this->attributeText($entity, $code);
+                }
+            }
         }
         return $vars;
+    }
+
+    /**
+     * @param object $product
+     * @param string $code
+     * @return string
+     */
+    private function attributeText(object $product, string $code): string
+    {
+        $attribute = $product->getResource()->getAttribute($code);
+        if (!$attribute) {
+            return '';
+        }
+        $v = $attribute->usesSource() ? $product->getAttributeText($code) : $product->getData($code);
+        $text = static fn ($x): string => is_scalar($x) || $x instanceof \Stringable ? trim((string)$x) : '';
+        return is_array($v) ? implode(', ', array_filter(array_map($text, $v), 'strlen')) : $text($v);
     }
 
     /**

@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – Stores > Configuration: the module's tab bar, only on the smc_seolite section.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="page.main.actions">
+            <block class="SMCstylus\MainCore\Block\Adminhtml\ModuleNav" name="smc.module.nav.seolite" before="-">
+                <arguments>
+                    <argument name="menu_id" xsi:type="string">SMCstylus_SeoLite::section</argument>
+                    <argument name="section" xsi:type="string">smc_seolite</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

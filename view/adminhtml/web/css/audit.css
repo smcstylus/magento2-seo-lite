@@ -7,7 +7,7 @@
  * @link      https://github.com/smcstylus/magento2-seo-lite
  */
 .smc-audit-summary { margin: 0 0 1.5rem; }
-.smc-audit-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.smc-audit-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .smc-audit-bar .sub { color: #667085; font-size: 12.5px; }
 .smc-audit-note { color: #667085; font-size: 12px; margin: 8px 0 0; }
 .smc-audit-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -25,5 +25,10 @@
 .smc-audit-val { max-width: 520px; overflow-wrap: anywhere; }
 .smc-audit-val.sub { color: #667085; font-size: 12px; margin-top: 2px; }
 .smc-audit-val.empty-v { color: #98a2b3; font-style: italic; }
-.action-menu-item.smc-audit-later { opacity: .5; cursor: not-allowed; }
 .smc-audit-approx { color: #93370d; font-size: 11px; font-weight: 600; margin-left: 6px; }
+.smc-draft-img { display: block; max-width: 96px; max-height: 96px; margin: 4px 0; }
+.smc-draft-id { color: #888; }
+.smc-gsc-url { overflow-wrap: anywhere; max-width: 560px; }
+.smc-gsc-queries summary { cursor: pointer; color: #2563eb; font-size: 12.5px; margin-top: 4px; }
+.smc-gsc-queries ol { margin: 6px 0 0 18px; padding: 0; font-size: 12.5px; }
+.smc-gsc-queries .sub { color: #667085; font-size: 12px; }

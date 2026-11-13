@@ -59,7 +59,7 @@ class Rebuild extends Action implements HttpPostActionInterface
             }
             return $this->json->create()->setData(['ok' => true] + $result);
         } catch (\Throwable $e) {
-            $this->loggers->getForModule('SMCstylus_SeoLite')->error('Audit rebuild failed: ' . $e->getMessage());
+            $this->loggers->getForModule('SMCstylus_SeoLite')->error('Audit rebuild failed', ['exception' => get_class($e), 'code' => $e->getCode()]);
             return $this->json->create()->setData(['ok' => false, 'error' => (string)__('The audit could not be rebuilt. See the SeoLite log.')]);
         }
     }

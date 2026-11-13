@@ -7,14 +7,14 @@
 
 # SMCstylus SEO Lite
 
-**SEO for the Magento 2 store: one "SMCstylus SEO" panel for products, categories, CMS pages and Blog entries, with the storefront SEO output (robots, canonical, hreflang, Open Graph, structured data), AI suggestions and an audit.**
+**SEO for the Magento 2 store: one "SMCstylus SEO" panel for products, categories, CMS pages and Blog entries, with the storefront SEO output (robots, canonical, hreflang, Open Graph, structured data), FAQ, AI suggestions and drafts, a content audit, a 404 log, Search Console data and IndexNow.**
 
 [![Magento](https://img.shields.io/badge/Magento-2.4.6%20–%202.4.6--p15%20tested-EE672F?logo=magento&logoColor=white)](#requirements)
 [![PHP](https://img.shields.io/badge/PHP-8.1%20–%208.2-777BB4?logo=php&logoColor=white)](#requirements)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f)](LICENSE)
 ![Languages](https://img.shields.io/badge/i18n-en%20·%20ro%20·%20fr%20·%20de%20·%20it-0a7bbb)
 
-[What it does](#what-it-does) · [Requirements](#requirements) · [Install](#install) · [Settings](#settings) · [AI](#ai-in-the-panel) · [Audit](#audit) · [Developer notes](#developer-notes)
+[What it does](#what-it-does) · [Requirements](#requirements) · [Install](#install) · [Settings](#settings) · [AI](#ai-in-the-panel) · [Audit](#audit) · [AI drafts](#ai-drafts) · [FAQ](#faq) · [404](#404-log-and-automatic-301) · [Search Console](#search-console) · [IndexNow](#indexnow) · [Developer notes](#developer-notes)
 
 <br>
 
@@ -36,14 +36,18 @@
 | **Scores and previews** | Coverage, title and description length, keyphrase, relevance and social scores, with a Google preview (desktop and mobile) and a social preview. |
 | **Storefront output** | One robots tag, one canonical, one hreflang set, Open Graph and `twitter:card`, one JSON-LD graph per page (Organization and WebSite on the home page, Product, BreadcrumbList on every page type, BlogPosting for Blog posts) and the site verification tags. The theme's own canonical and hreflang blocks, and its schema of the types SeoLite outputs, are removed when the module is on. |
 | **AI** | Suggestions for title, description, keyphrase and social texts through the connectors of Main Core. Nothing is saved until you press Save. |
-| **Audit** | A grid of missing, too long, duplicated and noindex titles and descriptions per store view. |
+| **Audit** | A grid of missing, too long, duplicated and noindex titles and descriptions per store view, plus short, missing and duplicate content and images without their own label. |
+| **AI drafts** | Titles, descriptions, texts, FAQ and image alt texts generated in the background for many items at once, saved only after an admin approves them. |
+| **FAQ** | Questions and answers per product and category, shown on the storefront, with FAQPage schema from the page's own questions. |
+| **404 and 301** | A log of the paths that answer "page not found" with a Create 301 action, and automatic 301 for disabled and deleted products. |
+| **Search Console and IndexNow** | Clicks, impressions, CTR, position and the top search queries of every page; new and changed URLs sent to IndexNow search engines. |
 | **Clean** | No EAV attributes are added; the old SEO attributes of former extensions are removed once. |
 
 ## Requirements
 
 - Magento Open Source / Adobe Commerce 2.4.6 or later (tested up to 2.4.6-p15)
 - PHP 8.1 – 8.2
-- [SMCstylus_MainCore](https://github.com/smcstylus/magento2-main-core) 1.26.0 or later
+- [SMCstylus_MainCore](https://github.com/smcstylus/magento2-main-core) 1.28.0 or later
 - Optional: SMCstylus Blog, for the Blog panels, translations, BlogPosting and audit rows
 
 ## Install
@@ -65,7 +69,8 @@ bin/magento cache:flush
 the theme keeps its canonical and hreflang. Turn it on in **Stores → Configuration → SMCstylus → SEO**.
 
 **Update:** `composer update smcstylus/module-seo-lite`, then `bin/magento setup:upgrade`, `setup:di:compile` and
-`setup:static-content:deploy` (production mode) and `cache:flush`.
+`setup:static-content:deploy` (production mode) and `cache:flush`. The admin scripts and templates change between
+versions, so `setup:static-content:deploy` is needed in production mode at every update.
 
 ## Settings
 
@@ -80,15 +85,24 @@ the theme keeps its canonical and hreflang. Turn it on in **Stores → Configura
 | General | Enable SeoLite (default No), title separator, title suffix, add the suffix when missing (only if the title stays within 60 characters). |
 | Where the SMCstylus SEO panel is used | One Yes/No (global) for products, categories, CMS pages, Blog posts, Blog categories, Blog tags and Blog topics. Defaults: Yes, except Blog tags and topics (No). The Blog switches show only when SMCstylus Blog is installed. |
 | Fallback templates | Title and description templates for products, categories, CMS pages and Blog posts, used only when the field is empty. Variables: `{name} {category} {price} {store} {brand} {short_description} {sep}`. |
-| Robots | Noindex for search results, for filtered navigation URLs (No by default: the canonical covers filters) and for pagination beyond a page; the default for products and categories. |
-| hreflang | On/off, x-default store view, language code override (for example `fr-BE`), disabled stores, and "Match CMS pages by same identifier" (Yes by default; a manual group wins). |
+| Robots | Noindex for search results, for filtered navigation URLs (No by default: the canonical covers filters), for pagination beyond a page and for the 404 page (Yes by default); the default for products and categories. |
+| Canonical | "Keep the page number with extra parameters" (Yes by default: page 2 keeps `?p=2` when the URL also has tracking, unknown or sort/limit parameters; filters still point to the unfiltered page) and "Ignored parameters" (one per line, `utm_*` matches a prefix; never counted as filters). |
+| hreflang | On/off, x-default store view, language code override (for example `fr-BE`), disabled stores, "hreflang on paginated listings" (Yes by default: page N points to page N in every language; filtered pages get no hreflang) and "Match CMS pages by same identifier" (Yes by default; a manual group wins). |
 | Social | Default Open Graph image (1200 x 630 px recommended), Facebook App ID, X/Twitter account. |
-| Schema (JSON-LD) | Switches for Organization, WebSite, Product, BreadcrumbList and BlogPosting. A type that is off is not output and the theme's own schema of that type stays. |
+| Schema (JSON-LD) | Switches for Organization, WebSite, Product, BreadcrumbList, BlogPosting and FAQPage. A type that is off is not output and the theme's own schema of that type stays. |
 | Organization | Name, legal name, phone, e-mail, address, VAT ID, social profile URLs (`sameAs`) and the logo (at least 112 x 112 px, ideally square 512 x 512 px, PNG/JPG/WebP; a smaller logo is saved with a warning). Empty fields fall back to Store Information and the theme logo. |
 | Product schema | Brand attribute and fallback, item condition and an optional unit price (quantity per pack and unit code). |
 | Shipping, Returns | Rates, countries, free-shipping threshold and delivery times; return days, fees and method. Used by the Product offer and the Organization. Returns is off by default; switch it on after checking the values. |
 | Site verification | Google, Bing, Yandex and Pinterest verification tags; output only when "Enabled" is Yes (off by default). |
 | AI | Default provider, model and Thinking, and the agents. |
+| AI drafts | Enable AI drafts (No by default), drafts per cron run (20), pause between calls (1000 ms) and maximum attempts (3). |
+| Audit: content checks | Flag products with short content and the minimum words of the description (50) and the short description (0 = not checked), flag categories with short content and the minimum words of their description (0 = only empty), flag duplicate content, flag images without their own label (No by default). |
+| 404 log | Enable the 404 log (No by default), maximum rows, how long rarely hit paths are kept, minimum hits to keep a path, and the paths to ignore (regular expressions). |
+| Automatic 301 for products | Redirect disabled products (at each visit, nothing saved), the target (deepest category or home page), and redirect deleted products (permanent URL rewrites). No by default. |
+| Image alt text | Gallery and listing switches (No by default) and their templates. Variables: the fallback ones plus `{n}` (image position) and `{attribute:CODE}`. |
+| FAQ | Enable FAQ (No by default), product questions, category questions, the category's questions on product pages and a general CMS block. |
+| IndexNow | Enable IndexNow per store view (No by default), the key (generated at the first save) and Generate a new key. |
+| Google Search Console | Enable per store view (No by default), the property (empty = the secure base URL), the opportunity CTR threshold and Test connection. |
 | Legacy cleanup | Read-only: the old SEO attributes removed at installation. |
 
 For every field the storefront value is: the panel value, then the native Magento value, then the fallback template,
@@ -139,6 +153,100 @@ title, missing description, title over 60, description over 160, duplicate title
 missing in a language. The index is rebuilt completely with the **Rebuild** button and every night at 02:40 by cron
 (not at every save); there is no export or bulk edit.
 
+The settings group **Audit: content checks** adds: content too short (product description and short description under
+a minimum number of words, category description under its own minimum), duplicate content (the same description on
+another item of the store view, compared only from the minimum length up; for categories from the larger of the
+category and product minimums, so shared standard sentences stay out) and images without their own label (off by default: Magento
+already uses the product name as their alt text, so this only shows that they all share it). Words are counted
+without HTML, style and script blocks. With Search Console on, the **Clicks** and **Position** columns sort the
+problems by importance.
+
+## AI drafts
+
+**SMCstylus Tools → SEO → AI drafts** (settings group **AI drafts**, off by default). In the Audit grid, **Generate
+missing with AI (drafts)** queues a draft for each problem of the selected rows (SEO title, meta description,
+description, image alt text) and **Generate FAQ with AI (drafts)** queues questions and answers for products and
+categories. A cron job of its own group `smcstylus_seolite_ai` runs every minute and sends a few drafts at a time to
+the provider, model and first agent of the AI group; a timeout or an unusable answer puts the draft back in the queue
+until the maximum attempts. A rate limit (HTTP 429) uses no attempt: the whole queue waits until the provider's reset
+time when it sends one (plus one minute), otherwise 15 minutes doubled for each rate limit in a row, at most 6 hours;
+the AI drafts page shows the pause. Image alt drafts send the image to models that can see images.
+
+The AI drafts grid filters by status, item, field and store view; the text can be edited inline. **Approve and save**
+writes the value on the item in its store view, **Reject**, **Generate again** and **Delete** do what they say.
+Nothing is written to a product, category or page before an admin approves it, and only users who may edit the item
+can approve its drafts. Description drafts are simple HTML: other tags and all attributes are removed.
+
+CMS pages and Blog entries keep one title and description for all the store views they are assigned to, so an
+approved draft changes it for all of them.
+
+## FAQ
+
+Settings group **FAQ** (off by default). The SMCstylus SEO panel of products and categories gets a **FAQ** group:
+questions and answers in plain text, per store view, with "Use Default Value".
+
+- Product pages: the product's questions, then its category's (the same category as the breadcrumb, switch "Show the
+  category's questions on product pages"), then a general CMS block, in a FAQ tab of the product details.
+- Category pages: the category's questions under the product list.
+- **FAQPage** schema (Schema group): only from the product's or category's own questions and only when they are shown
+  on the page; never from the general block.
+- The FAQ script handles the clicks on its questions inside the SeoLite FAQ only and stops them there, so a click
+  tracker listening on the page does not see them; a FAQ script inside the general CMS block does not open the
+  questions twice.
+
+## 404 log and automatic 301
+
+**SMCstylus Tools → SEO → 404 log** (settings group **404 log**, off by default). Every storefront path that answers
+"page not found" (GET, without the query string) is counted, with the first and last hit, the last referer and the
+entity it belonged to. Paths that bots probe (scripts, static and hidden files) are ignored by pattern, the log has a
+row cap, and a daily job deletes rarely hit paths. **Create 301** writes a permanent redirect to a path of the same
+store view, `/` or a full URL in **Marketing → URL Rewrites** (description "SMCstylus SEO 404 redirect"); a path that
+still belongs to a product, category or page is refused. **Ignore** and **Delete** keep the list short.
+
+Settings group **Automatic 301 for products** (off by default):
+
+- **Redirect disabled products:** decided at each visit, nothing is saved; the redirect goes to the product's deepest
+  active category in the store view (or the home page) and is sent with `no-store`, so enabling the product again
+  brings its page back.
+- **Redirect deleted products:** each URL of the deleted product becomes a permanent redirect to its category. A URL
+  that already has another rewrite is left alone. Products deleted by a catalog import, or by code that passes only
+  the product ID to the resource model, are not redirected.
+
+## Search Console
+
+**SMCstylus Tools → SEO → Search Console** (settings group **Google Search Console**, off by default). Every night at
+02:10, before the audit, a job reads per property the clicks, impressions, CTR and average position of every page
+over the last 28 days (the data ends 3 days ago) and its top 10 search queries. The page lists them with an
+**Opportunities** filter (position 5 to 20 with a CTR under the threshold), the queries of each page, **Edit** and
+**AI draft of title and description**, whose prompt includes the real queries.
+
+It uses the Google service account key of **Stores → Configuration → SMCstylus → Main Core → Google** (one key for
+every SMCstylus module, Main Core 1.28.0). Enable the "Google Search Console API" for it in Google Cloud and add the
+service account's e-mail as a user of each property (read access is enough). **Test connection** checks every
+property of the store views where Search Console is on; right after the key changes it may still answer with the
+previous token, for up to 55 minutes.
+
+## IndexNow
+
+Settings group **IndexNow** (off by default, per store view; keep it off on test sites). Saving a product, category,
+CMS page or Blog entity only queues its store-view URLs; a job every 10 minutes sends them to IndexNow (Bing, Yandex,
+Seznam, Naver and others; Google does not use IndexNow), one request per https host. The key is generated at the first
+save and its file is served at `https://<host>/<key>.txt` while the switch is on. A catalog import does not save
+products one by one, so its changes are not queued; neither are deletes that pass only a product ID.
+
+> If the domain redirects visitors by country (for example with a GeoIP redirect module), exclude `/<key>.txt` (or
+> every `.txt` path) from that redirect, otherwise the search engines get a redirect instead of the key and refuse
+> the requests.
+
+## Storefront notes
+
+- Pagination: page 2 and later keep `?p=N` in the canonical when the URL also has tracking or sort parameters, and
+  hreflang points to the same page in every language. Filtered pages point to the unfiltered page and get no hreflang.
+- The "page not found" page gets `noindex, follow`.
+- Image alt text (settings group **Image alt text**, off by default): product images without their own label get an
+  alt text from a template when the page is built; images with a label are never changed and nothing is saved. Pages
+  already in the full page cache show it after the cache is cleaned.
+
 ## Legacy cleanup
 
 At installation a data patch removes, once and idempotently, the old SEO attributes `m_seo_canonical`,
@@ -149,14 +257,23 @@ cleanup settings group.
 ## Uninstall
 
 Disabling the module, or `bin/magento module:uninstall` without `--remove-data`, keeps its data. Only
-`module:uninstall --remove-data` drops the tables `smcstylus_seolite_meta`, `smcstylus_seolite_translation` and
-`smcstylus_seolite_audit` and the `smc_seolite/*` settings.
+`module:uninstall --remove-data` drops the tables `smcstylus_seolite_meta`, `smcstylus_seolite_translation`,
+`smcstylus_seolite_audit`, `smcstylus_seolite_ai_draft`, `smcstylus_seolite_not_found`,
+`smcstylus_seolite_indexnow_queue` and `smcstylus_seolite_gsc`, and the `smc_seolite/*` settings. The 301 redirects
+created by the module stay in Marketing → URL Rewrites (description "SMCstylus SEO 404 redirect").
 
 ## Developer notes
 
 - Every SMC field lives in `smcstylus_seolite_meta` (entity type, entity, store view; store 0 is the default), not in
   EAV: attributes outside the attribute set are dropped on save, and attributes inside it become orphans when a module
   is disabled. Translation groups are in `smcstylus_seolite_translation`; the audit index in `smcstylus_seolite_audit`.
+  The FAQ is a JSON column of `smcstylus_seolite_meta`; AI drafts, the 404 log, the IndexNow queue and the Search
+  Console data have their own tables.
+- `Model\ListingQuery::classify()` sorts the query parameters of a listing (page, tracking, toolbar, filters) once for
+  canonical, robots and hreflang.
+- Cron: `smcstylus_seolite_gsc_pull` 02:10, `smcstylus_seolite_audit_rebuild` 02:40, `smcstylus_seolite_not_found_cleanup`
+  03:20, `smcstylus_seolite_indexnow_send` every 10 minutes (group `default`); `smcstylus_seolite_ai_drafts` every minute
+  in its own group `smcstylus_seolite_ai`, so a long run does not hold up the other jobs.
 - `Model\Resolver` computes each storefront value through the fallback chain; `Model\MetaStore` reads and writes the
   table with "Use Default" semantics; `Model\Hreflang` builds the alternates.
 - The storefront output is switched by `smc_seolite/general/enabled`; only when it is Yes does the layout handle
@@ -170,7 +287,8 @@ Disabling the module, or `bin/magento module:uninstall` without `--remove-data`,
 
 ## Where it is in the admin
 
-- **SMCstylus Tools → SEO** — Settings, Audit, Help, About
+- **SMCstylus Tools → SEO** — Audit, Search Console, AI drafts, 404 log, Settings, Help, About (the same pages as a tab
+  bar at the top of each one)
 - **Stores → Configuration → SMCstylus → SEO**
 
 ## Links

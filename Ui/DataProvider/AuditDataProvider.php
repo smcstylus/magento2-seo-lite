@@ -24,6 +24,8 @@ use Magento\Framework\Escaper;
 use Magento\Framework\FlagManager;
 use Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider;
 use SMCstylus\SeoLite\Model\Audit\Builder;
+use SMCstylus\SeoLite\Model\Config;
+use SMCstylus\SeoLite\Ui\Audit\Options;
 
 /**
  * Rows of the audit grid. The "problems" column holds a comma set, so its select filter matches with FIND_IN_SET.
@@ -36,7 +38,7 @@ class AuditDataProvider extends DataProvider
     private const SEVERITY = [
         'missing_title' => 'r', 'missing_description' => 'r', 'missing_translation' => 'r',
         'title_too_long' => 'a', 'description_too_long' => 'a', 'duplicate_title' => 'a', 'duplicate_description' => 'a',
-        'noindex' => 'n',
+        'noindex' => 'n', 'content_too_short' => 'a', 'short_description_too_short' => 'a', 'duplicate_content' => 'a', 'image_no_label' => 'n',
     ];
 
     /** @var ResourceConnection */
@@ -49,6 +51,8 @@ class AuditDataProvider extends DataProvider
     private FlagManager $flags;
     /** @var AuthorizationInterface */
     private AuthorizationInterface $authorization;
+    /** @var Config */
+    private Config $config;
 
     /**
      * @param string $name
@@ -63,6 +67,7 @@ class AuditDataProvider extends DataProvider
      * @param Escaper $escaper
      * @param FlagManager $flags
      * @param AuthorizationInterface $authorization
+     * @param Config $config
      * @param array $meta
      * @param array $data
      */
@@ -79,6 +84,7 @@ class AuditDataProvider extends DataProvider
         Escaper $escaper,
         FlagManager $flags,
         AuthorizationInterface $authorization,
+        Config $config,
         array $meta = [],
         array $data = []
     ) {
@@ -88,6 +94,7 @@ class AuditDataProvider extends DataProvider
         $this->escaper = $escaper;
         $this->flags = $flags;
         $this->authorization = $authorization;
+        $this->config = $config;
     }
 
     /**
@@ -128,15 +135,21 @@ class AuditDataProvider extends DataProvider
     private function totals(): array
     {
         $db = $this->resource->getConnection();
+        $codes = array_merge(Builder::PROBLEMS, $this->config->auditCodes());
         $cols = ['total' => 'COUNT(*)'];
-        foreach (Builder::PROBLEMS as $code) {
+        foreach ($codes as $code) {
             $cols[$code] = 'COALESCE(SUM(' . $db->quoteInto('FIND_IN_SET(?, problems) > 0', $code) . '), 0)';
         }
         $row = $db->fetchRow($db->select()->from($this->resource->getTableName('smcstylus_seolite_audit'), $cols)) ?: [];
         $last = $this->flags->getFlagData(Builder::FLAG);
-        $out = ['problems' => [], 'last' => is_array($last) ? $last : null];
-        foreach (Builder::PROBLEMS as $code) {
+        $out = ['problems' => [], 'chips' => [], 'last' => is_array($last) ? $last : null];
+        // The chips are the active checks: label, severity and count, so the page has no list of its own.
+        foreach ($codes as $code) {
             $out['problems'][$code] = (int)($row[$code] ?? 0);
+            $out['chips'][] = [
+                'code' => $code, 'label' => (string)__(Options::PROBLEM_LABELS[$code] ?? $code),
+                'cls' => self::SEVERITY[$code] ?? 'n', 'count' => $out['problems'][$code],
+            ];
         }
         return $out;
     }
@@ -184,6 +197,12 @@ class AuditDataProvider extends DataProvider
             'duplicate_description' => (string)__('Duplicate description (%1)', (int)$item['dup_desc']),
             'noindex' => (string)__('Noindex'),
             'missing_translation' => (string)__('Missing in %1', strtoupper((string)$item['missing_in'])),
+            'content_too_short' => (int)$item['content_words'] === 1 ? (string)__('Content %1 word', 1)
+                : (string)__('Content %1 words', (int)$item['content_words']),
+            'short_description_too_short' => (int)$item['short_words'] === 1 ? (string)__('Short description %1 word', 1)
+                : (string)__('Short description %1 words', (int)$item['short_words']),
+            'duplicate_content' => (string)__('Duplicate content (%1)', (int)$item['dup_content']),
+            'image_no_label' => (string)__('Images without label %1/%2', (int)$item['images_unlabeled'], (int)$item['images_total']),
             default => $code,
         };
     }

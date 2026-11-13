@@ -15,7 +15,7 @@ namespace SMCstylus\SeoLite\Model;
 class TemplateRenderer
 {
     /**
-     * Replaces {name} {category} {price} {store} {brand} {short_description} {sep} (and any other {key} present
+     * Replaces {name} {category} {price} {store} {brand} {short_description} {sep} {n} {attribute:CODE} (and any other {key} present
      * in $vars); unknown variables are removed, whitespace is collapsed and dangling separators are removed.
      *
      * @param string $template
@@ -25,7 +25,7 @@ class TemplateRenderer
     public function render(string $template, array $vars): string
     {
         $out = preg_replace_callback(
-            '/\{(\w+)\}/',
+            '/\{(\w+(?::\w+)?)\}/',
             static fn (array $m) => (string)($vars[$m[1]] ?? ''),
             $template
         );

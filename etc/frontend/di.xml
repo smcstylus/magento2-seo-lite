@@ -18,4 +18,25 @@
     <type name="Magento\Framework\View\Result\Page">
         <plugin name="smcstylus_seolite_strip_theme_jsonld" type="SMCstylus\SeoLite\Plugin\Page\StripThemeJsonLd" sortOrder="-10"/>
     </type>
+    <type name="Magento\Catalog\Block\Product\View\Gallery">
+        <plugin name="smcstylus_seolite_gallery_alt" type="SMCstylus\SeoLite\Plugin\Catalog\GalleryAltPlugin"/>
+    </type>
+    <type name="Magento\Catalog\Helper\Image">
+        <plugin name="smcstylus_seolite_image_helper_alt" type="SMCstylus\SeoLite\Plugin\Catalog\ImageHelperAltPlugin"/>
+    </type>
+    <type name="Magento\Catalog\Block\Product\ImageFactory">
+        <plugin name="smcstylus_seolite_image_factory_alt" type="SMCstylus\SeoLite\Plugin\Catalog\ImageFactoryAltPlugin"/>
+    </type>
+    <!-- /{key}.txt of IndexNow, before the URL rewrite router (20) and the standard one (30). -->
+    <type name="Magento\Framework\App\RouterList">
+        <arguments>
+            <argument name="routerList" xsi:type="array">
+                <item name="smcstylus_seolite_indexnow" xsi:type="array">
+                    <item name="class" xsi:type="string">SMCstylus\SeoLite\Controller\Router\IndexNowKey</item>
+                    <item name="disable" xsi:type="boolean">false</item>
+                    <item name="sortOrder" xsi:type="string">15</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
 </config>

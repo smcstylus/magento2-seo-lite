@@ -10,13 +10,6 @@
 define(['jquery', 'uiElement', 'uiRegistry', 'mage/translate'], function ($, Element, registry, $t) {
     'use strict';
 
-    var CHIPS = [
-        ['missing_title', 'Missing title', 'r'], ['missing_description', 'Missing description', 'r'],
-        ['title_too_long', 'Title too long (>60)', 'a'], ['description_too_long', 'Description too long (>160)', 'a'],
-        ['duplicate_title', 'Duplicate title', 'a'], ['duplicate_description', 'Duplicate description', 'a'],
-        ['noindex', 'Noindex', 'n'], ['missing_translation', 'Missing in a language', 'r']
-    ];
-
     return Element.extend({
         defaults: {
             template: 'SMCstylus_SeoLite/audit-summary',
@@ -44,8 +37,8 @@ define(['jquery', 'uiElement', 'uiRegistry', 'mage/translate'], function ($, Ele
             if (!totals) {
                 return;
             }
-            this.chips(CHIPS.map(function (c) {
-                return {code: c[0], label: $t(c[1]), cls: c[2], count: Number(totals.problems[c[0]] || 0).toLocaleString()};
+            this.chips((totals.chips || []).map(function (c) {
+                return {code: c.code, label: c.label, cls: c.cls, count: Number(c.count || 0).toLocaleString()};
             }));
             this.last(totals.last ? $t('Last rebuild: %1 UTC (%2 rows, %3 s)')
                 .replace('%1', totals.last.at).replace('%2', totals.last.rows).replace('%3', totals.last.seconds) : $t('Never rebuilt'));

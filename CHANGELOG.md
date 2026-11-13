@@ -3,6 +3,52 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] - 2026-11-13
+
+Requires SMCstylus Main Core 1.28.0. Every new feature has its own switch; with the switches off the storefront behaves as in 1.1.1, except the pagination and 404 fixes, which are on by default.
+
+### Added
+
+- **Content checks in the audit** (settings group Audit: content checks, on by default): product description and short description under a minimum number of words, category description under its own minimum (0 = only an empty one), duplicate content (the same description on another item of the store view, compared from the minimum length up; for categories from the larger of the category and product minimums) and images without their own label (off by default; information only). New chips and pills, word counts without HTML, style and script blocks.
+- **AI drafts** (SMCstylus Tools > SEO > AI drafts, settings group AI drafts, off by default): the Audit actions "Generate missing with AI (drafts)" (SEO title, meta description, description, image alt text) and "Generate FAQ with AI (drafts)" queue drafts in `smcstylus_seolite_ai_draft`; a cron job in its own cron group `smcstylus_seolite_ai` sends a batch every minute (lock, time budget, pause between calls, retry on timeout or unusable answer up to the maximum attempts; a rate limit uses no attempt and pauses the queue until the provider's reset time, or a growing backoff of 15 minutes to 6 hours). The grid has inline edit, Approve and save, Reject, Generate again and Delete, checked against the edit permission of each item type. Nothing is written before approval. Description drafts are rebuilt as simple HTML (allowed tags only, no attributes, `{{`/`}}` neutralised so no template directive runs); image alt drafts send the image (size-capped) to models that can see images.
+- Approved category drafts are written with `saveAttribute()` at the store view (only that attribute), not through the category repository, so no other value is copied to the store view.
+- **Image alt text** (settings group Image alt text, off by default): product images without their own label get an alt text from a template when the page is built (gallery, and with a second switch listings, cart, mini cart and wishlist); nothing is saved and images with a label are never changed. New template variables `{n}` (image position) and `{attribute:CODE}`.
+- **404 log** (SMCstylus Tools > SEO > 404 log, off by default): every storefront GET that answers "page not found" is counted per store view and path (one indexed update per known path, a row count only for a new path, without the query string, ignore patterns, row cap — empty or 0 means the default 20000 —, daily cleanup of rarely hit paths). Create 301 (through Main Core's `RedirectWriter`, refused when the path still belongs to an entity; needs the URL Rewrites permission too), Ignore and Delete.
+- **Automatic 301 for products** (off by default): a disabled product's URL redirects at each visit to its deepest active category (or the home page), sent with `no-store` and never saved, so enabling the product brings the page back (not for products that are "Not Visible Individually": they keep the plain 404); a deleted product's URLs become permanent redirects (description "SMCstylus SEO 404 redirect"), except URLs that already have another rewrite.
+- **FAQ** (settings group FAQ, off by default): questions and answers per product and category in the SMCstylus SEO panel (JSON column `faq` of `smcstylus_seolite_meta`, per store view with "Use Default Value"); a FAQ tab on product pages (the product's questions, its category's, then a general CMS block), the category's questions under category product lists, and **FAQPage** schema from the page's own questions only (Schema > FAQPage).
+- **Google Search Console** (SMCstylus Tools > SEO > Search Console, off by default): a nightly job (02:10) reads clicks, impressions, CTR, position and the top 10 queries of every page over 28 days into `smcstylus_seolite_gsc`; a grid (store views with the switch on only) with an Opportunities filter, the queries of each page, Edit and "AI draft of title and description" (the real queries go into the prompt); Clicks and Position columns in the Audit; property per store view and a Test connection button.
+- **IndexNow** (off by default, per store view): saves of products, categories, CMS pages and Blog entities queue their store-view URLs in `smcstylus_seolite_indexnow_queue` (one row per store view and URL; a URL shared by store views is sent once); a job every 10 minutes sends them, one request per https host (a 400/422 answer drops the URLs, 403/429/5xx keep them for a retry); the key file is served at `/<key>.txt` while the switch is on; Generate a new key.
+- Canonical settings: "Keep the page number with extra parameters" and "Ignored parameters"; hreflang setting "hreflang on paginated listings"; Robots setting "Noindex for the 404 page".
+- A tab bar with the module's pages (Main Core `ModuleNav`) on every SeoLite page and on the SEO settings section. Menu order: Audit, Search Console, AI drafts, 404 log, Settings, Help, About.
+- Help and README sections for every new feature; texts in en, ro, fr, de and it.
+
+### Fixed
+
+- **Canonical on paginated listings:** page 2 and later keep `?p=N` when the URL also has tracking, unknown or sort/limit parameters (before, any extra parameter sent the canonical to page 1). One `ListingQuery::classify()` now serves canonical, robots and hreflang.
+- **hreflang on paginated listings:** page N points to page N in every language (before, to page 1); filtered pages get no hreflang.
+- **Noindex for filtered navigation URLs** did nothing for attribute filters since 1.1.1 (only price, category and search counted as filters): the filterable attributes are now read from the catalog layer, so `filtered_noindex` works and filtered pages always get the canonical without the page number.
+- The "page not found" page gets `noindex, follow` (Magento sends `index, follow`).
+- **hreflang translation options** (CMS pages and Blog entries) list only the pages explicitly assigned to that store view, without the system pages (404, home page, cookies page of that store view); before, pages on All Store Views were offered and the first one was shown, and saved, although nobody picked it. Unlinking every row with "(none)" now dissolves the group. Existing links to entries that are no longer eligible (pages on All Store Views, system pages, Blog entries on all store views) drop at the next save of the linked page. Home pages assigned to another store view stay offered.
+
+### Changed
+
+- Search Console uses the Google service account key of Main Core > Google (one key for every SMCstylus module); SeoLite has no key field of its own.
+- Requires Main Core 1.28.0 (Google token, `RedirectWriter` description, AI image input, `ModuleNav`).
+
+### Removed
+
+- The unused audit mass-action component (`audit-massaction.js` and its template based on Magento_Ui's, AFL-3.0) and its NOTICE entry.
+
+### Notes
+
+- **IndexNow and country redirects:** if the domain redirects visitors by country (GeoIP redirect), exclude `/<key>.txt` (or every `.txt` path) there, otherwise the search engines get a redirect instead of the key and refuse the requests.
+- **Image alt text and product redirects:** pages already in the full page cache (or Varnish) show the new alt text, or the redirect of a disabled product, only after the full page cache is cleaned: clean it after switching either on.
+- **Imports and deletes by ID** do not trigger IndexNow or the deleted-product 301: imports do not save or delete products one by one, and a delete that passes only a numeric ID to the resource model gives SeoLite no product to read.
+- **CMS pages and Blog entries** have no per-store-view meta: they keep one title and description for all the store views they are assigned to, and an approved draft changes it for all of them.
+- **FAQ clicks:** the FAQ script captures clicks inside the SeoLite FAQ container and stops them there, so analytics listeners on the document (click trackers, tag managers) do not see those clicks.
+- **Search Console Test:** right after the key changes, Test connection may still answer with the cached token (up to 55 minutes).
+- Deploy: run `setup:upgrade` (four new tables), and `setup:static-content:deploy` in production mode (admin scripts and templates changed).
+
 ## [1.1.1] - 2026-11-12
 
 First public release, under the MIT licence. Needs SMCstylus Main Core 1.26.0 or later.

@@ -18,6 +18,7 @@ use Magento\Catalog\Model\ResourceModel\Category\CollectionFactory as CategoryCo
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Module\Manager as ModuleManager;
 use Magento\Framework\ObjectManagerInterface;
+use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use SMCstylus\SeoLite\Model\CurrentPage;
 
@@ -43,6 +44,8 @@ class BreadcrumbBuilder
     private ModuleManager $moduleManager;
     /** @var ObjectManagerInterface */
     private ObjectManagerInterface $objectManager;
+    /** @var array<int,Category|null> productCategory() per product id (the FAQ block and the breadcrumb ask both) */
+    private array $productCategories = [];
 
     /**
      * @param RequestInterface $request
@@ -167,23 +170,39 @@ class BreadcrumbBuilder
 
     /**
      * The category from the URL path when the request has one, else the deepest active category of the product in
-     * the store root (ties: lowest position).
+     * the store root (ties: lowest position). Public so the breadcrumb and the FAQ block pick the same category.
      *
      * @param Product $product
      * @return Category|null
      */
-    private function productCategory(Product $product): ?Category
+    public function productCategory(Product $product): ?Category
+    {
+        $key = (int)$product->getId();
+        if (!array_key_exists($key, $this->productCategories)) {
+            $this->productCategories[$key] = $this->deepestCategory($product, $this->storeManager->getStore(), (int)$this->request->getParam('category'));
+        }
+        return $this->productCategories[$key];
+    }
+
+    /**
+     * The deepest active category of the product in the store's root (ties: lowest position); $preferred wins when it
+     * is one of them. Public so other features (e.g. the product redirects) pick the same category in any store.
+     *
+     * @param Product $product
+     * @param StoreInterface $store
+     * @param int $preferred category id from the URL path, 0 = none
+     * @return Category|null
+     */
+    public function deepestCategory(Product $product, StoreInterface $store, int $preferred = 0): ?Category
     {
         $ids = array_map('intval', (array)$product->getCategoryIds());
         if ($ids === []) {
             return null;
         }
-        $store = $this->storeManager->getStore();
-        $fromUrl = (int)$this->request->getParam('category');
         $category = $this->categoryCollectionFactory->create()
             ->setStoreId((int)$store->getId())
             ->addAttributeToSelect('name')
-            ->addIdFilter($fromUrl && in_array($fromUrl, $ids, true) ? [$fromUrl] : $ids)
+            ->addIdFilter($preferred && in_array($preferred, $ids, true) ? [$preferred] : $ids)
             ->addPathFilter('^1/' . (int)$store->getRootCategoryId() . '/')
             ->addAttributeToFilter('is_active', 1)
             ->setOrder('level', 'DESC')

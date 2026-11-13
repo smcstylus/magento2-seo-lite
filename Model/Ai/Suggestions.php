@@ -58,6 +58,8 @@ class Suggestions
     private ScopeConfigInterface $scopeConfig;
     /** @var BackendUrl */
     private BackendUrl $backendUrl;
+    /** @var DraftImages */
+    private DraftImages $images;
 
     /**
      * @param AiService $ai
@@ -67,6 +69,7 @@ class Suggestions
      * @param StoreManagerInterface $storeManager
      * @param ScopeConfigInterface $scopeConfig
      * @param BackendUrl $backendUrl
+     * @param DraftImages $images
      */
     public function __construct(
         AiService $ai,
@@ -75,7 +78,8 @@ class Suggestions
         PromptBuilder $prompts,
         StoreManagerInterface $storeManager,
         ScopeConfigInterface $scopeConfig,
-        BackendUrl $backendUrl
+        BackendUrl $backendUrl,
+        DraftImages $images
     ) {
         $this->ai = $ai;
         $this->aiSettings = $aiSettings;
@@ -84,6 +88,7 @@ class Suggestions
         $this->storeManager = $storeManager;
         $this->scopeConfig = $scopeConfig;
         $this->backendUrl = $backendUrl;
+        $this->images = $images;
     }
 
     /**
@@ -219,6 +224,92 @@ class Suggestions
     }
 
     /**
+     * One background draft for the cron worker (Cron\AiDrafts): provider, model and first agent of the settings,
+     * the store view's language. Saves nothing; the text is already cleaned for its field (DraftApplier::clean()).
+     *
+     * @param array $row draft row: entity_type, entity_id, store_id, field, target_id
+     * @param bool $images false = never attach the image (the provider answered without looking at one before)
+     * @return array{value:string,name:string,provider:string,model:string,agent:string,vision:bool,image_sent:bool}
+     * @throws AiException codes of AiService, plus not_found (entity or image gone) and bad_response (nothing usable)
+     */
+    public function draft(array $row, bool $images = true): array
+    {
+        $type = (string)$row['entity_type'];
+        $field = (string)$row['field'];
+        $id = (int)$row['entity_id'];
+        if (!in_array($type, DraftQueue::FIELDS[$field] ?? [], true)) {
+            throw new AiException('not_found', __('Unknown request.'));
+        }
+        [$provider, $model] = $this->pick();
+        $agent = $this->agents()[0];
+        $store = $this->store((int)$row['store_id']);
+        $locale = $this->locale($store->getId());
+        $context = $this->prompts->context($type, $id, (int)$store->getId());
+        if ($context['name'] === '') {
+            throw new AiException('not_found', __('The item no longer exists.'));
+        }
+        if ($type === 'category' && ($field === 'faq' || $field === 'description')) {
+            $context['products'] = $this->prompts->categoryProducts($id, (int)$store->getId());
+        }
+        if ($field === 'faq') {
+            $context['generic_faq'] = $this->prompts->genericQuestions($this->config->faqGenericBlock((int)$store->getId()), (int)$store->getId());
+        }
+        $in = ['type' => $type, 'field' => $field, 'agent' => $agent, 'context' => $context, 'locale' => $locale,
+            'language' => $this->language($locale, 'en')];
+        $uri = null;
+        if ($field === 'image_alt') {
+            $all = $this->images->images($id, (int)$row['store_id']);
+            $n = array_search((int)$row['target_id'], array_column($all, 'value_id'), true);
+            if ($n === false) {
+                throw new AiException('not_found', __('The image is no longer in the gallery.'));
+            }
+            $uri = $images ? $this->images->dataUri($all[$n]['file']) : null;
+            $in['image'] = ['n' => $n + 1, 'total' => count($all), 'attached' => $uri !== null];
+        }
+        $meta = ['meta_title' => 'title', 'meta_description' => 'description'][$field] ?? null;
+        $prompt = $meta !== null
+            ? $this->prompts->prompt($in + ['action' => $meta, 'name' => '', 'current' => array_fill_keys(self::CURRENT, '')])
+            : $this->prompts->draft($in);
+        $options = ['temperature' => 0.7, 'reasoning' => $this->config->aiReasoning(),
+            'max_tokens' => ['faq' => 2000, 'description' => 1500, 'image_alt' => 400][$field] ?? 1000];
+        $result = $this->ai->generate(self::CALLER, $prompt, $provider, $model ?: null, $options + ($uri !== null ? ['images' => [$uri]] : []));
+        $vision = (bool)($result['vision'] ?? false);
+        if ($uri !== null && !$vision) {
+            // The provider or model did not look at the image: ask again without pretending it is attached.
+            $in['image']['attached'] = false;
+            $result = $this->ai->generate(self::CALLER, $this->prompts->draft($in), $provider, $model ?: null, $options);
+        }
+        $raw = (string)($result['text'] ?? '');
+        if ($meta !== null) {
+            $key = PromptBuilder::ACTIONS[$meta][0];
+            $value = self::parse($raw, [$key], $agent['max_title'], $agent['max_description'])[$key][0] ?? '';
+        } else {
+            $value = self::json($raw)[['image_alt' => 'alt'][$field] ?? $field] ?? '';
+        }
+        $value = DraftApplier::clean($field, $value);
+        if ($value === '') {
+            throw new AiException('bad_response', __('The model did not return usable suggestions. Try again or pick another model.'));
+        }
+        return ['value' => $value, 'name' => $context['name'], 'provider' => $provider, 'model' => $model,
+            'agent' => (string)$agent['name'], 'vision' => $vision, 'image_sent' => $uri !== null];
+    }
+
+    /**
+     * The JSON object in a model answer (code fences and text around it ignored).
+     *
+     * @param string $raw
+     * @return array|null
+     */
+    public static function json(string $raw): ?array
+    {
+        $raw = (string)preg_replace('/```[a-z]*/i', '', $raw);
+        $start = strpos($raw, '{');
+        $end = strrpos($raw, '}');
+        $data = $start !== false && $end !== false && $end > $start ? json_decode(substr($raw, $start, $end - $start + 1), true) : null;
+        return is_array($data) ? $data : null;
+    }
+
+    /**
      * Lenient parse: code fences and text around the object are ignored; only the asked keys are kept, strings only,
      * duplicates dropped, texts within the limit first, at most VARIANTS each.
      *
@@ -230,11 +321,8 @@ class Suggestions
      */
     public static function parse(string $raw, array $keys, int $maxTitle, int $maxDescription): array
     {
-        $raw = (string)preg_replace('/```[a-z]*/i', '', $raw);
-        $start = strpos($raw, '{');
-        $end = strrpos($raw, '}');
-        $data = $start !== false && $end !== false && $end > $start ? json_decode(substr($raw, $start, $end - $start + 1), true) : null;
-        if (!is_array($data)) {
+        $data = self::json($raw);
+        if ($data === null) {
             return [];
         }
         $out = [];
@@ -254,6 +342,28 @@ class Suggestions
             }
         }
         return $out;
+    }
+
+    /**
+     * Provider and model for background drafts: SeoLite's settings when that provider is connected, else Main Core's
+     * default provider and its default model.
+     *
+     * @return array{0:string,1:string}
+     * @throws AiException
+     */
+    private function pick(): array
+    {
+        $connected = array_column(array_filter($this->ai->listProviders(), static fn ($p) => $p['enabled'] && $p['connected']), 'code');
+        $provider = $this->config->aiProvider();
+        $model = $this->config->aiModel();
+        if (!in_array($provider, $connected, true)) {
+            $provider = (string)$this->aiSettings->defaultProvider();
+            $model = '';
+        }
+        if (!in_array($provider, $connected, true)) {
+            throw new AiException('not_connected', __('No AI provider is connected.'));
+        }
+        return [$provider, $model !== '' ? $model : (string)$this->aiSettings->defaultModel($provider)];
     }
 
     /**

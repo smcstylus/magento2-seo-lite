@@ -42,10 +42,82 @@
                 <search_noindex>1</search_noindex>
                 <filtered_noindex>0</filtered_noindex>
                 <pagination_noindex_after>0</pagination_noindex_after>
+                <noindex_404>1</noindex_404>
             </robots>
+            <canonical>
+                <keep_page_with_params>1</keep_page_with_params>
+                <ignored_params>srsltid
+gad_source
+gad_campaignid
+gbraid
+wbraid
+msclkid
+ttclid
+yclid
+dclid
+twclid
+li_fat_id
+_ga
+_gl
+mc_cid
+mc_eid
+fbclid
+gclid
+utm_*</ignored_params>
+            </canonical>
+            <audit>
+                <content_check>1</content_check>
+                <min_words_product>50</min_words_product>
+                <min_words_short>0</min_words_short>
+                <category_check>1</category_check>
+                <min_words_category>0</min_words_category>
+                <duplicate_content>1</duplicate_content>
+                <image_label_check>0</image_label_check>
+            </audit>
+            <indexnow>
+                <enabled>0</enabled>
+            </indexnow>
+            <search_console>
+                <enabled>0</enabled>
+                <opportunity_ctr>2</opportunity_ctr>
+            </search_console>
+            <ai_bulk>
+                <enabled>0</enabled>
+                <batch_size>20</batch_size>
+                <pause_ms>1000</pause_ms>
+                <max_attempts>3</max_attempts>
+            </ai_bulk>
+            <not_found>
+                <enabled>0</enabled>
+                <max_rows>20000</max_rows>
+                <retention_days>90</retention_days>
+                <min_hits_keep>3</min_hits_keep>
+                <ignore_patterns>\.(php|env|git|aspx?|js|css|map|png|jpe?g|gif|webp|svg|ico)$
+^wp-
+(^|/)\.</ignore_patterns>
+            </not_found>
+            <product_redirect>
+                <enabled>0</enabled>
+                <target>category</target>
+                <on_delete>0</on_delete>
+            </product_redirect>
+            <image_alt>
+                <enabled>0</enabled>
+                <gallery_template>{name} {sep} {n}</gallery_template>
+                <listing_enabled>0</listing_enabled>
+                <listing_template>{name}</listing_template>
+            </image_alt>
+            <faq>
+                <enabled>0</enabled>
+                <product>0</product>
+                <category>0</category>
+                <category_on_product>0</category_on_product>
+                <generic_block></generic_block>
+            </faq>
             <hreflang>
                 <enabled>1</enabled>
                 <match_cms_by_identifier>1</match_cms_by_identifier>
+                <paginated>1</paginated>
             </hreflang>
             <schema>
                 <organization>1</organization>
@@ -53,6 +125,7 @@
                 <product>1</product>
                 <breadcrumb>1</breadcrumb>
                 <blog_posting>1</blog_posting>
+                <faq_page>0</faq_page>
             </schema>
             <product>
                 <brand_attribute>brand</brand_attribute>

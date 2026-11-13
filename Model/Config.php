@@ -23,8 +23,10 @@ class Config
 {
     private const ROOT = 'smc_seolite/';
     private const UPLOAD_DIR = 'smc_seolite';
+    /** 404 log cap used when the setting is empty or below 1 (same as etc/config.xml). */
+    private const NOT_FOUND_MAX_ROWS = 20000;
     private const PANELS = ['product', 'category', 'cms', 'blog_post', 'blog_category', 'blog_tag', 'blog_topic'];
-    private const SCHEMA = ['organization', 'website', 'product', 'breadcrumb', 'blog_posting'];
+    private const SCHEMA = ['organization', 'website', 'product', 'breadcrumb', 'blog_posting', 'faq_page'];
     private const ORGANIZATION = ['name', 'legal_name', 'phone', 'email', 'street', 'city', 'postcode', 'country', 'vat_id'];
     private const VERIFICATION = ['google', 'bing', 'yandex', 'pinterest'];
     private const AGENT_KEYS = ['name', 'instructions', 'tone', 'max_title', 'max_description'];
@@ -44,8 +46,12 @@ class Config
      * @param Json $json
      * @param MediaPathGuard $guard
      */
-    public function __construct(ScopeConfigInterface $scopeConfig, StoreManagerInterface $storeManager, Json $json, MediaPathGuard $guard)
-    {
+    public function __construct(
+        ScopeConfigInterface $scopeConfig,
+        StoreManagerInterface $storeManager,
+        Json $json,
+        MediaPathGuard $guard
+    ) {
         $this->guard = $guard;
         $this->scopeConfig = $scopeConfig;
         $this->storeManager = $storeManager;
@@ -116,7 +122,7 @@ class Config
     {
         $v = $this->value('robots/' . $key, $store);
         return match ($key) {
-            'search_noindex', 'filtered_noindex' => $v === '1',
+            'search_noindex', 'filtered_noindex', 'noindex_404' => $v === '1',
             'pagination_noindex_after' => (int)$v,
             default => $v, // '' = not set: the Magento default_robots applies
         };
@@ -129,6 +135,246 @@ class Config
     public function hreflangEnabled(?int $store = null): bool
     {
         return $this->flag('hreflang/enabled', $store);
+    }
+
+    /**
+     * Setting of the audit group (switches are 0/1, thresholds are word counts).
+     *
+     * @param string $key content_check|min_words_product|min_words_short|category_check|min_words_category|duplicate_content|image_label_check
+     * @param int|null $store
+     * @return int
+     */
+    public function audit(string $key, ?int $store = null): int
+    {
+        return max(0, (int)$this->value('audit/' . $key, $store));
+    }
+
+    /**
+     * Content check codes switched on in at least one active store view, in grid order.
+     *
+     * @return list<string>
+     */
+    public function auditCodes(): array
+    {
+        $codes = [];
+        foreach ($this->storeManager->getStores() as $store) {
+            if (!$store->getIsActive()) {
+                continue;
+            }
+            $sid = (int)$store->getId();
+            if ($this->audit('content_check', $sid) || $this->audit('category_check', $sid)) {
+                $codes['content_too_short'] = true;
+            }
+            if ($this->audit('content_check', $sid) && $this->audit('min_words_short', $sid) > 0) {
+                $codes['short_description_too_short'] = true;
+            }
+            if ($this->audit('duplicate_content', $sid)) {
+                $codes['duplicate_content'] = true;
+            }
+            if ($this->audit('image_label_check', $sid)) {
+                $codes['image_no_label'] = true;
+            }
+        }
+        return array_keys($codes);
+    }
+
+    /**
+     * Image alt fallback: needs the module switch and the group switch ($listing: also the listing switch).
+     *
+     * @param bool $listing
+     * @param int|null $store
+     * @return bool
+     */
+    public function imageAltOn(bool $listing = false, ?int $store = null): bool
+    {
+        return $this->isEnabled($store) && $this->flag('image_alt/enabled', $store)
+            && (!$listing || $this->flag('image_alt/listing_enabled', $store));
+    }
+
+    /**
+     * @param string $key gallery_template|listing_template
+     * @param int|null $store
+     * @return string
+     */
+    public function imageAltTemplate(string $key, ?int $store = null): string
+    {
+        return $this->value('image_alt/' . $key, $store);
+    }
+
+    /**
+     * FAQ switches: the group switch, and with $where also that one (product|category|category_on_product). The
+     * storefront also needs the module switch (isEnabled); the panel only these.
+     *
+     * @param string $where
+     * @param int|null $store
+     * @return bool
+     */
+    public function faqOn(string $where = '', ?int $store = null): bool
+    {
+        return $this->flag('faq/enabled', $store)
+            && ($where === '' || (in_array($where, ['product', 'category', 'category_on_product'], true) && $this->flag('faq/' . $where, $store)));
+    }
+
+    /**
+     * Identifier of the CMS block shown after the entity's own questions ('' = none).
+     *
+     * @param int|null $store
+     * @return string
+     */
+    public function faqGenericBlock(?int $store = null): string
+    {
+        return trim($this->value('faq/generic_block', $store));
+    }
+
+    /**
+     * IndexNow switch of a store view (its own switch, independent of the module's General switch).
+     *
+     * @param int|null $store
+     * @return bool
+     */
+    public function indexNowOn(?int $store = null): bool
+    {
+        return $this->flag('indexnow/enabled', $store);
+    }
+
+    /**
+     * The IndexNow key (one for the installation, default scope); '' when none is valid. Never log it.
+     *
+     * @return string
+     */
+    public function indexNowKey(): string
+    {
+        $key = (string)$this->scopeConfig->getValue(self::ROOT . 'indexnow/key');
+        return preg_match('/^[A-Za-z0-9-]{8,128}$/', $key) ? $key : '';
+    }
+
+    /**
+     * Search Console switch of a store view (independent of the General switch: nothing is shown on the storefront).
+     *
+     * @param int|null $store
+     * @return bool
+     */
+    public function searchConsoleOn(?int $store = null): bool
+    {
+        return $this->flag('search_console/enabled', $store);
+    }
+
+    /**
+     * The Search Console property of a store view: the setting (URL prefix with a trailing slash, or sc-domain:host),
+     * else the secure base URL of the store view.
+     *
+     * @param int $store
+     * @return string
+     */
+    public function searchConsoleProperty(int $store): string
+    {
+        $v = trim($this->value('search_console/property', $store));
+        if ($v === '') {
+            $v = (string)$this->storeManager->getStore($store)->getBaseUrl(\Magento\Framework\UrlInterface::URL_TYPE_WEB, true);
+        }
+        return str_starts_with(strtolower($v), 'sc-domain:') ? 'sc-domain:' . strtolower(trim(substr($v, 10))) : rtrim($v, '/') . '/';
+    }
+
+    /**
+     * @return float CTR limit of the "Opportunities" filter, as a fraction (2 % = 0.02)
+     */
+    public function opportunityCtr(): float
+    {
+        $v = $this->number('search_console/opportunity_ctr', 0);
+        return min($v ?? 2.0, 100.0) / 100;
+    }
+
+    /**
+     * 404 log on the storefront: needs the module switch and the group switch.
+     *
+     * @param int|null $store
+     * @return bool
+     */
+    public function notFoundOn(?int $store = null): bool
+    {
+        return $this->isEnabled($store) && $this->flag('not_found/enabled', $store);
+    }
+
+    /**
+     * Global 404 log limits.
+     *
+     * @param string $key max_rows|retention_days|min_hits_keep
+     * @return int
+     */
+    public function notFoundLimit(string $key): int
+    {
+        $value = (int)$this->scopeConfig->getValue(self::ROOT . 'not_found/' . $key);
+        // An empty or 0 cap would silently stop the log: below 1 the default cap applies.
+        if ($key === 'max_rows' && $value < 1) {
+            return self::NOT_FOUND_MAX_ROWS;
+        }
+        return max(0, $value);
+    }
+
+    /**
+     * Regular expressions (without delimiters, case-insensitive) of paths the 404 log skips, one per line.
+     *
+     * @return list<string>
+     */
+    public function notFoundIgnorePatterns(): array
+    {
+        $lines = preg_split('/\R/', (string)$this->scopeConfig->getValue(self::ROOT . 'not_found/ignore_patterns')) ?: [];
+        return array_values(array_filter(array_map('trim', $lines), static fn (string $l): bool => $l !== ''));
+    }
+
+    /**
+     * Automatic 301 for products: needs the module switch and the field's own switch.
+     *
+     * @param string $field enabled (disabled products, at runtime)|on_delete (deleted products, stored redirects)
+     * @param int|null $store
+     * @return bool
+     */
+    public function productRedirectOn(string $field, ?int $store = null): bool
+    {
+        return $this->isEnabled($store) && $this->flag('product_redirect/' . $field, $store);
+    }
+
+    /**
+     * @param int|null $store
+     * @return bool true = redirect to the home page, false = to the product's deepest category (home when it has none)
+     */
+    public function productRedirectToHome(?int $store = null): bool
+    {
+        return $this->value('product_redirect/target', $store) === 'home';
+    }
+
+    /**
+     * Keep ?p=N in the canonical when other parameters are present (the ones that are not filters).
+     *
+     * @param int|null $store
+     * @return bool
+     */
+    public function keepPageWithParams(?int $store = null): bool
+    {
+        return $this->flag('canonical/keep_page_with_params', $store);
+    }
+
+    /**
+     * Parameter names that never count (tracking), one per line; a trailing * is a prefix wildcard.
+     *
+     * @param int|null $store
+     * @return list<string>
+     */
+    public function ignoredParams(?int $store = null): array
+    {
+        $lines = preg_split('/\R/', $this->value('canonical/ignored_params', $store)) ?: [];
+        return array_values(array_filter(array_map('trim', $lines), static fn (string $l): bool => $l !== ''));
+    }
+
+    /**
+     * hreflang on page N of a listing points to page N of the alternates; none on filtered pages.
+     *
+     * @param int|null $store
+     * @return bool
+     */
+    public function hreflangPaginated(?int $store = null): bool
+    {
+        return $this->flag('hreflang/paginated', $store);
     }
 
     /**
@@ -364,6 +610,28 @@ class Config
     public function aiModel(): string
     {
         return $this->value('ai/model');
+    }
+
+    /**
+     * AI drafts switch (default scope: the worker and the queue are global).
+     *
+     * @return bool
+     */
+    public function aiBulkOn(): bool
+    {
+        return $this->flag('ai_bulk/enabled', 0);
+    }
+
+    /**
+     * @param string $key batch_size|pause_ms|max_attempts
+     * @return int at least 1 (pause_ms at least 0)
+     */
+    public function aiBulk(string $key): int
+    {
+        $defaults = ['batch_size' => 20, 'pause_ms' => 1000, 'max_attempts' => 3];
+        $v = trim($this->value('ai_bulk/' . $key, 0));
+        $v = ctype_digit($v) ? (int)$v : ($defaults[$key] ?? 1);
+        return $key === 'pause_ms' ? min($v, 60000) : max(1, min($v, $key === 'batch_size' ? 500 : 20));
     }
 
     /**

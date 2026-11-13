@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – FAQ tab on product pages.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<!-- Declared here (not in smc_seolite_enabled) so tab managers that scan this handle's "detailed_info" group list it.
+     The block prints nothing when SeoLite or the FAQ is off, and the theme then drops the empty tab. -->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="product.info.details">
+            <block class="SMCstylus\SeoLite\Block\Faq" name="smcstylus.seolite.faq" as="smc_seolite_faq" group="detailed_info">
+                <arguments>
+                    <argument name="title" xsi:type="string" translate="true">FAQ</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

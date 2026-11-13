@@ -15,6 +15,7 @@ namespace SMCstylus\SeoLite\Block\Head;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Context;
 use Magento\Store\Model\StoreManagerInterface;
+use SMCstylus\SeoLite\Block\Faq;
 use SMCstylus\SeoLite\Model\Config;
 use SMCstylus\SeoLite\Model\CurrentPage;
 use SMCstylus\SeoLite\Model\Resolver;
@@ -27,7 +28,8 @@ use SMCstylus\SeoLite\Model\Schema\WebSiteBuilder;
 
 /**
  * One @graph per page. Organization and WebSite on the home page only; Product on product pages; BlogPosting on Blog
- * posts; BreadcrumbList on every page that has a trail (not on the home page).
+ * posts; BreadcrumbList on every page that has a trail (not on the home page); FAQPage from the product's or category's
+ * own questions while the FAQ block is on the page (never from the general CMS block).
  */
 class JsonLd extends AbstractBlock
 {
@@ -119,6 +121,16 @@ class JsonLd extends AbstractBlock
         }
         if ($ctx !== null && $ctx->type === 'blog_post' && $this->config->blogPosting($sid)) {
             $this->graph->add($this->blogPosting->build($ctx));
+        }
+        // The head renders before the body: the block's request-cached data, read while the block is still in the layout
+        // (a tab manager that drops the tab removes it).
+        $faq = $this->getLayout()->getBlock('smcstylus.seolite.faq');
+        if ($faq instanceof Faq && $this->config->schemaOn('faq_page', $sid) && ($rows = $faq->ownQuestions()) !== []) {
+            $this->graph->add(['@type' => 'FAQPage', 'mainEntity' => array_map(static fn (array $qa): array => [
+                '@type' => 'Question',
+                'name' => $qa['question'],
+                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa['answer']],
+            ], $rows)]);
         }
         if ($this->config->schemaOn('breadcrumb', $sid) && ($trail = $this->breadcrumb->build()) !== null) {
             $this->graph->add($trail);

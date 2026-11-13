@@ -17,4 +17,12 @@
     <event name="layout_generate_blocks_after">
         <observer name="smcstylus_seolite_apply_page_seo" instance="SMCstylus\SeoLite\Observer\ApplyPageSeo"/>
     </event>
+    <!-- Any 404: the router found nothing, or a controller (e.g. a disabled product's view) forwarded to noroute. -->
+    <event name="controller_action_predispatch_cms_noroute_index">
+        <observer name="smcstylus_seolite_not_found" instance="SMCstylus\SeoLite\Observer\NotFoundObserver"/>
+    </event>
+    <!-- After the layout set its cache headers, right before the response headers of the result are applied. -->
+    <event name="layout_render_before_cms_noroute_index">
+        <observer name="smcstylus_seolite_not_found" instance="SMCstylus\SeoLite\Observer\NotFoundObserver"/>
+    </event>
 </config>

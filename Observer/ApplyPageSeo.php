@@ -12,13 +12,13 @@ declare(strict_types=1);
 
 namespace SMCstylus\SeoLite\Observer;
 
-use Magento\Catalog\Model\Layer\Resolver as LayerResolver;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\View\Page\Config as PageConfig;
 use SMCstylus\SeoLite\Model\Config;
 use SMCstylus\SeoLite\Model\CurrentPage;
+use SMCstylus\SeoLite\Model\ListingQuery;
 use SMCstylus\SeoLite\Model\Resolver;
 
 /**
@@ -45,8 +45,8 @@ class ApplyPageSeo implements ObserverInterface
     private PageConfig $pageConfig;
     /** @var RequestInterface */
     private RequestInterface $request;
-    /** @var LayerResolver */
-    private LayerResolver $layerResolver;
+    /** @var ListingQuery */
+    private ListingQuery $listingQuery;
 
     /**
      * @param Config $config
@@ -54,7 +54,7 @@ class ApplyPageSeo implements ObserverInterface
      * @param Resolver $resolver
      * @param PageConfig $pageConfig
      * @param RequestInterface $request
-     * @param LayerResolver $layerResolver
+     * @param ListingQuery $listingQuery
      */
     public function __construct(
         Config $config,
@@ -62,14 +62,14 @@ class ApplyPageSeo implements ObserverInterface
         Resolver $resolver,
         PageConfig $pageConfig,
         RequestInterface $request,
-        LayerResolver $layerResolver
+        ListingQuery $listingQuery
     ) {
         $this->config = $config;
         $this->currentPage = $currentPage;
         $this->resolver = $resolver;
         $this->pageConfig = $pageConfig;
         $this->request = $request;
-        $this->layerResolver = $layerResolver;
+        $this->listingQuery = $listingQuery;
     }
 
     /**
@@ -118,7 +118,7 @@ class ApplyPageSeo implements ObserverInterface
     }
 
     /**
-     * Settings rules: search, pagination and filtered URLs. Only the index part changes, follow is kept.
+     * Settings rules: search, 404, pagination and filtered URLs. Only the index part changes, follow is kept.
      *
      * @param string|null $robots resolved value, or null on pages without an entity
      * @return string|null
@@ -127,17 +127,18 @@ class ApplyPageSeo implements ObserverInterface
     {
         $noindex = false;
         $action = (string)$this->request->getFullActionName();
-        $query = $this->request->getQuery()->toArray();
+        $query = $this->listingQuery->classify($this->request->getQuery()->toArray());
+        if ($action === 'cms_noroute_index' && $this->config->robotsRule('noindex_404')) {
+            $noindex = true;
+        }
         if (in_array($action, self::SEARCH_ACTIONS, true) && $this->config->robotsRule('search_noindex')) {
             $noindex = true;
         }
         $after = (int)$this->config->robotsRule('pagination_noindex_after');
-        if ($after > 0 && in_array($action, self::LISTING_ACTIONS, true) && (int)($query['p'] ?? 0) > $after) {
+        if ($after > 0 && in_array($action, self::LISTING_ACTIONS, true) && $query['page'] > $after) {
             $noindex = true;
         }
-        $extra = array_diff_key($query, ['p' => true]);
-        if ($extra && $action === 'catalog_category_view' && $this->config->robotsRule('filtered_noindex')
-            && array_intersect_key($extra, array_flip($this->filterParams()))) {
+        if ($query['filtered'] && $action === 'catalog_category_view' && $this->config->robotsRule('filtered_noindex')) {
             $noindex = true;
         }
         if (!$noindex) {
@@ -145,25 +146,5 @@ class ApplyPageSeo implements ObserverInterface
         }
         $follow = str_contains(strtoupper($robots ?? $this->pageConfig->getRobots()), 'NOFOLLOW') ? 'NOFOLLOW' : 'FOLLOW';
         return 'NOINDEX,' . $follow;
-    }
-
-    /**
-     * Layered navigation request params: filterable attribute codes of the current layer plus price and cat.
-     * Tracking and unknown params (utm_*, gclid, fbclid...) are not filters.
-     *
-     * @return string[]
-     */
-    private function filterParams(): array
-    {
-        $codes = ['price', 'cat'];
-        try {
-            foreach ($this->layerResolver->get()->getFilterableAttributes() as $attribute) {
-                $codes[] = $attribute->getAttributeCode();
-            }
-        } catch (\Throwable $e) {
-            // No layer on this page: only the fixed codes count.
-            unset($e);
-        }
-        return $codes;
     }
 }
