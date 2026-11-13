@@ -1,6 +1,6 @@
 <?php
 /**
- * SMCstylus_SeoLite – FAQ lists (same .faq-acc accordion markup as a CMS FAQ block), then the general CMS block.
+ * SMCstylus_SeoLite – FAQ lists (same .faq-acc accordion markup as a CMS FAQ block).
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -19,9 +19,8 @@ $heading = (string)$block->getData('heading');
     <?php foreach ($block->getData('lists') as $list): ?>
         <div class="faq-acc">
             <?php foreach ($list as $qa): ?>
-                <div class="faq-acc-item"><button type="button" class="faq-acc-q" aria-expanded="false"><span><?= $escaper->escapeHtml($qa['question']) ?></span><span class="faq-acc-caret"></span></button><div class="faq-acc-a"><div class="faq-acc-a-inner"><?= /* @noEscape */ $block->paragraphs($qa['answer']) ?></div></div></div>
+                <?= /* @noEscape */ $block->itemHtml($qa) ?>
             <?php endforeach; ?>
         </div>
     <?php endforeach; ?>
-    <?= /* @noEscape */ $block->getData('generic_html') ?>
 </div>

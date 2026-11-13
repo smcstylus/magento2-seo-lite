@@ -2,7 +2,7 @@
     "name": "smcstylus/module-seo-lite",
     "description": "SMCstylus SEO Lite (Magento 2) – one SMCstylus SEO panel for products, categories, CMS pages and Blog entries, per store view, with robots, canonical, hreflang, Open Graph, one JSON-LD graph per page (Organization, WebSite, Product with shipping and returns, BreadcrumbList, BlogPosting, FAQPage), FAQ, AI suggestions and background AI drafts, an SEO and content audit, a 404 log with 301s, Search Console data and IndexNow.",
     "type": "magento2-module",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "license": "MIT",
     "require": {
         "php": "~8.1.0||~8.2.0",
@@ -13,7 +13,7 @@
         "magento/module-config": "*",
         "magento/module-store": "*",
         "magento/module-ui": "*",
-        "smcstylus/module-main-core": ">=1.28.0"
+        "smcstylus/module-main-core": ">=1.29.2"
     },
     "autoload": {
         "files": [
@@ -54,7 +54,7 @@
             "ai": true,
             "icon_class": "ri-search-eye-line",
             "menu_group": "marketing",
-            "release_date": "2026-11-13",
+            "release_date": "2026-11-14",
             "urls": {
                 "repository": "https://github.com/smcstylus/magento2-seo-lite",
                 "docs": "https://github.com/smcstylus/magento2-seo-lite#readme",
@@ -69,7 +69,7 @@
                 "maxTested": "8.2"
             },
             "requires": [
-                "SMCstylus_MainCore>=1.28.0"
+                "SMCstylus_MainCore>=1.29.2"
             ],
             "keywords": [
                 "magento2",

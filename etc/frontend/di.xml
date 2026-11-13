@@ -27,6 +27,16 @@
     <type name="Magento\Catalog\Block\Product\ImageFactory">
         <plugin name="smcstylus_seolite_image_factory_alt" type="SMCstylus\SeoLite\Plugin\Catalog\ImageFactoryAltPlugin"/>
     </type>
+    <!-- FAQ display modes "prepend"/"replace": the own questions inside the general CMS block (by identifier, id or widget). -->
+    <type name="Magento\Cms\Block\BlockByIdentifier">
+        <plugin name="smcstylus_seolite_faq_general_block" type="SMCstylus\SeoLite\Plugin\Cms\FaqIntoGeneralBlock"/>
+    </type>
+    <type name="Magento\Cms\Block\Block">
+        <plugin name="smcstylus_seolite_faq_general_block" type="SMCstylus\SeoLite\Plugin\Cms\FaqIntoGeneralBlock"/>
+    </type>
+    <type name="Magento\Cms\Block\Widget\Block">
+        <plugin name="smcstylus_seolite_faq_general_block" type="SMCstylus\SeoLite\Plugin\Cms\FaqIntoGeneralBlock"/>
+    </type>
     <!-- /{key}.txt of IndexNow, before the URL rewrite router (20) and the standard one (30). -->
     <type name="Magento\Framework\App\RouterList">
         <arguments>

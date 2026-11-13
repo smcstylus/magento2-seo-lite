@@ -122,7 +122,7 @@ class Index extends AbstractHelp
                         (string)__('Choose the provider, the model, the Thinking level and an agent; the language is always the one of the store view being edited.'),
                         (string)__('Generate all, or only the title, description, keyphrase or social texts; improve the existing text; ask for 3 variants.'),
                         (string)__('Each suggestion has an Apply button that fills the form. Nothing is saved until you press Save.'),
-                        (string)__('Thinking: Off asks OpenRouter-style providers to skip reasoning, so the whole budget goes to the answer. Other providers ignore it.'),
+                        (string)__('Thinking: Off asks OpenRouter-style providers to skip reasoning, so the whole budget goes to the answer. On the OpenAI ChatGPT subscription, whose backend cannot turn reasoning off, Off sends the model\'s lowest reasoning level and Low the nearest level the model supports; Model default sends nothing. Other providers ignore it.'),
                     ]],
                     ['type' => 'p', 'text' => (string)__('Agents are sets of instructions with a tone and the maximum title and description length, edited in the AI settings group. The prompt is built from the name, descriptions, category and main attributes of the page, or its content without HTML (up to 6000 characters).')],
                     ['type' => 'warn', 'text' => (string)__('The text of the page is sent to the AI provider you choose. Prompts and answers are never written to the log.')],
@@ -153,7 +153,7 @@ class Index extends AbstractHelp
                 'blocks' => [
                     ['type' => 'p', 'text' => (string)__('With FAQ on, the SMCstylus SEO panel of products and categories gets a FAQ group: questions and answers in plain text, per store view, with "Use Default Value".')],
                     ['type' => 'ul', 'items' => [
-                        (string)__('Product pages: the product\'s questions, then its category\'s (the same category as the breadcrumb), then the general CMS block, in a FAQ tab of the product details.'),
+                        (string)__('Product pages: the product\'s questions, then its category\'s (the same category as the breadcrumb). Display mode "Separate tab" shows them in a FAQ tab of the product details; "Same tab as the general FAQ block" puts them before the general block\'s questions (prepend) or shows them instead of those (replace; the general questions stay when the product has none). The general block keeps its own tab, from the theme or a tab manager.'),
                         (string)__('Category pages: the category\'s questions under the product list.'),
                         (string)__('FAQPage schema: only from the product\'s or category\'s own questions, only when they are shown on the page; never from the general block.'),
                     ]],

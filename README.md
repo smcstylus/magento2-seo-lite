@@ -47,7 +47,7 @@
 
 - Magento Open Source / Adobe Commerce 2.4.6 or later (tested up to 2.4.6-p15)
 - PHP 8.1 – 8.2
-- [SMCstylus_MainCore](https://github.com/smcstylus/magento2-main-core) 1.28.0 or later
+- [SMCstylus_MainCore](https://github.com/smcstylus/magento2-main-core) 1.29.2 or later
 - Optional: SMCstylus Blog, for the Blog panels, translations, BlogPosting and audit rows
 
 ## Install
@@ -100,7 +100,7 @@ versions, so `setup:static-content:deploy` is needed in production mode at every
 | 404 log | Enable the 404 log (No by default), maximum rows, how long rarely hit paths are kept, minimum hits to keep a path, and the paths to ignore (regular expressions). |
 | Automatic 301 for products | Redirect disabled products (at each visit, nothing saved), the target (deepest category or home page), and redirect deleted products (permanent URL rewrites). No by default. |
 | Image alt text | Gallery and listing switches (No by default) and their templates. Variables: the fallback ones plus `{n}` (image position) and `{attribute:CODE}`. |
-| FAQ | Enable FAQ (No by default), product questions, category questions, the category's questions on product pages and a general CMS block. |
+| FAQ | Enable FAQ (No by default), product questions, category questions, the category's questions on product pages, the general CMS block and the display mode on product pages (separate tab by default, or inside the general block: prepend or replace). |
 | IndexNow | Enable IndexNow per store view (No by default), the key (generated at the first save) and Generate a new key. |
 | Google Search Console | Enable per store view (No by default), the property (empty = the secure base URL), the opportunity CTR threshold and Test connection. |
 | Legacy cleanup | Read-only: the old SEO attributes removed at installation. |
@@ -132,8 +132,10 @@ says so and links to the Main Core settings.
   the locale of the store view being edited.
 - Generate all, only the title, description, keyphrase or social texts; improve the existing text; ask for 3 variants.
   **Apply** fills the form; nothing is saved until Save.
-- Thinking Off asks OpenRouter-style providers to skip reasoning, so the whole budget goes to the answer; other
-  providers ignore it. Prefer a non-reasoning instruct model.
+- Thinking Off asks OpenRouter-style providers to skip reasoning, so the whole budget goes to the answer. On the
+  OpenAI ChatGPT subscription, whose backend cannot turn reasoning off, Off sends the model's lowest reasoning level
+  and Low the nearest level the model supports; Model default sends nothing. Other providers ignore it. Prefer a
+  non-reasoning instruct model.
 - Agents (settings group AI) are sets of instructions with a tone and a maximum title and description length.
 <a href="media/readme/ai-card.png"><img src="media/readme/ai-card.png" alt="The AI card after Generate all: three suggestions each for the SEO title, meta description, focus keyphrase and Open Graph texts, with their length and an Apply button" width="900"></a>
 
@@ -186,13 +188,31 @@ Settings group **FAQ** (off by default). The SMCstylus SEO panel of products and
 questions and answers in plain text, per store view, with "Use Default Value".
 
 - Product pages: the product's questions, then its category's (the same category as the breadcrumb, switch "Show the
-  category's questions on product pages"), then a general CMS block, in a FAQ tab of the product details.
+  category's questions on product pages"). **Display mode on product pages** (store view):
+  - **Separate tab** (default): a SeoLite FAQ tab of the product details with only these questions; the tab disappears
+    when there are none. The general block keeps its own tab.
+  - **Same tab as the general FAQ block, prepend**: the questions go into the general block (the CMS block whose
+    identifier is set in "General FAQ block"), before the first item of its first `.faq-acc` list, so the block's own
+    accordion script handles them; a block without such a list gets the SeoLite accordion before it.
+  - **Same tab as the general FAQ block, replace**: the SeoLite accordion instead of the general block while the product
+    has questions; the general block as it is when it has none.
+
+  In both "Same tab" modes the SeoLite tab stays empty (no duplicate). The block is matched wherever it is rendered by
+  identifier, id or widget (a tab manager's CMS block tab included), on product pages only; only the printed HTML
+  changes, so the CMS block's cache stays product-independent. Without a usable general block ("General FAQ block"
+  empty, or the block missing or disabled for the store view) both modes work as "Separate tab", so the questions
+  never disappear. Not supported: the general block placed as a widget inside another CMS block (or any other block
+  that caches its HTML); the outer block would cache one product's questions for every product.
 - Category pages: the category's questions under the product list.
 - **FAQPage** schema (Schema group): only from the product's or category's own questions and only when they are shown
-  on the page; never from the general block.
+  on the page; never from the general block. One FAQPage per page: in the head graph for the SeoLite tab and category
+  pages; in the "Same tab" modes in its own script (`data-smc-seolite-faq`) right after the questions inside the
+  general block, so a block the tab manager does not show on a product brings no FAQPage either. The theme's FAQPage
+  nodes are removed in both cases.
 - The FAQ script handles the clicks on its questions inside the SeoLite FAQ only and stops them there, so a click
-  tracker listening on the page does not see them; a FAQ script inside the general CMS block does not open the
-  questions twice.
+  tracker listening on the page does not see them. When the SeoLite tab comes before the general block on the page, a
+  CMS block's own accordion script binds to the SeoLite list, so the SeoLite script also handles the general block's
+  list (no double toggle, no dead list).
 
 ## 404 log and automatic 301
 

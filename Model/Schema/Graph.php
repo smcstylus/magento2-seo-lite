@@ -28,6 +28,8 @@ class Graph
     private array $nodes = [];
     /** @var array<string,bool> */
     private array $referenced = [];
+    /** @var list<string> types of the nodes put in the body by bodyScript() */
+    private array $bodyTypes = [];
 
     /**
      * @param StoreManagerInterface $storeManager
@@ -120,11 +122,27 @@ class Graph
     }
 
     /**
-     * @return list<string> the @type values of the nodes added so far
+     * A node rendered on its own in the body, next to what it describes (the head has rendered by then). Its types
+     * count as SeoLite's (types()), so the theme's nodes of those types are stripped; $marker starts with
+     * data-smc-seolite, so the stripper never cuts this script.
+     *
+     * @param array<string,mixed> $node
+     * @param string $marker attribute, e.g. data-smc-seolite-faq
+     * @return string
+     */
+    public function bodyScript(array $node, string $marker): string
+    {
+        array_push($this->bodyTypes, ...(array)($node['@type'] ?? []));
+        $json = json_encode(['@context' => 'https://schema.org'] + $node, self::FLAGS);
+        return '<script type="application/ld+json" ' . $marker . '>' . $json . "</script>\n";
+    }
+
+    /**
+     * @return list<string> the @type values of the nodes added so far (head graph and bodyScript())
      */
     public function types(): array
     {
-        $types = [];
+        $types = array_fill_keys($this->bodyTypes, true);
         foreach ($this->nodes as $n) {
             foreach ((array)($n['@type'] ?? []) as $t) {
                 $types[$t] = true;

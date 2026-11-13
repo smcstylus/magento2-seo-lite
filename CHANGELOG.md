@@ -3,6 +3,24 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.3.0] - 2026-11-14
+
+Requires SMCstylus Main Core 1.29.2 (`Catalog\OptionText`).
+
+### Added
+
+- **FAQ display mode on product pages** (FAQ group, store view scope, "Separate tab" by default = the 1.2.0 tab without the general block): "Same tab as the general FAQ block" puts the product's own questions (and its category's, with "Show the category's questions on product pages") before the general CMS block's questions (prepend, inside its first `.faq-acc` list, handled by the block's own script; a block without such a list gets the SeoLite accordion before it) or shows the SeoLite accordion instead of the block while the product has questions (replace). Works wherever the general block is rendered (by identifier, by id or as a widget, a tab manager's CMS block tab included), on product pages only, without any change to the tab manager; the SeoLite tab then stays empty. Only the printed HTML changes, after the block cache. FAQPage stays limited to the product's own questions; in these modes it is printed in the body, in its own script right after the questions inside the general block, so it is on the page only when they are (a block that a tab manager hides on a product brings neither), one FAQPage per page and the theme's removed as before. Without a usable general block (none set, missing or disabled for the store view) both modes work as "Separate tab", so the questions never disappear. The general block placed as a widget inside another (cached) CMS block is not supported.
+
+### Changed
+
+- The SeoLite FAQ tab no longer includes the general CMS block (it keeps its own tab, from the theme or a tab manager).
+
+### Fixed
+
+- When the SeoLite FAQ tab comes before the general FAQ block on the page, the block's inline accordion script binds to the SeoLite list and the general block's list stopped opening; the SeoLite script now handles that list too.
+- Select and multiselect option texts were read in the current store view instead of the entity's: AI drafts made by cron got the default store view's texts (admin texts from the panel), and `{attribute:CODE}` / `{brand}` in templates previewed in the admin showed admin texts. The AI prompt context, the template variables and the Product schema now read them in the entity's store view; the AI drafts worker also reads the prompt context under the store view's frontend environment, so Yes/No and other translated labels come in its language (one emulation per store view of the batch, none nested in an emulation already running), and the template preview reads Yes/No and source-model labels in the store view's language too.
+- A queued AI draft for a store view that no longer exists stopped every AI drafts run (the batch is grouped by store view and that store view could not be emulated), so the whole queue stalled. Such drafts now fail alone with the error code `store`, without using an attempt, and the rest of the batch runs.
+
 ## [1.2.0] - 2026-11-13
 
 Requires SMCstylus Main Core 1.28.0. Every new feature has its own switch; with the switches off the storefront behaves as in 1.1.1, except the pagination and 404 fixes, which are on by default.

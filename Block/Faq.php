@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace SMCstylus\SeoLite\Block;
 
 use Magento\Catalog\Model\Category;
-use Magento\Cms\Block\BlockByIdentifier;
+use Magento\Cms\Api\GetBlockByIdentifierInterface;
 use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context;
@@ -23,9 +23,11 @@ use SMCstylus\SeoLite\Model\MetaStore;
 use SMCstylus\SeoLite\Model\Schema\BreadcrumbBuilder;
 
 /**
- * Product page ("detailed info" tab): the product's questions, then its category's, then the general CMS block.
- * Category page: the category's questions. Empty output when off or with nothing to show, so the tab disappears.
- * Block\Head\JsonLd reads ownQuestions() for FAQPage (the head renders before this block).
+ * Product page ("detailed info" tab, display mode "tab"): the product's questions, then its category's. In the
+ * "prepend"/"replace" modes with a usable general CMS block the tab stays empty and Plugin\Cms\FaqIntoGeneralBlock
+ * shows them inside that block, with their FAQPage. Category page: the category's questions. Empty output when off or
+ * with nothing to show, so the tab disappears. Block\Head\JsonLd reads faqPageQuestions() for the head FAQPage (the
+ * head renders before this block).
  */
 class Faq extends Template implements IdentityInterface
 {
@@ -40,8 +42,12 @@ class Faq extends Template implements IdentityInterface
     private CurrentPage $currentPage;
     /** @var BreadcrumbBuilder */
     private BreadcrumbBuilder $breadcrumb;
-    /** @var array|null content() of this request */
-    private ?array $content = null;
+    /** @var GetBlockByIdentifierInterface */
+    private GetBlockByIdentifierInterface $cmsBlocks;
+    /** @var array|null ownLists() of this request */
+    private ?array $lists = null;
+    /** @var bool|null inGeneralBlock() of this request */
+    private ?bool $inGeneral = null;
 
     /**
      * @param Context $context
@@ -49,6 +55,7 @@ class Faq extends Template implements IdentityInterface
      * @param MetaStore $metaStore
      * @param CurrentPage $currentPage
      * @param BreadcrumbBuilder $breadcrumb
+     * @param GetBlockByIdentifierInterface $cmsBlocks
      * @param array $data
      */
     public function __construct(
@@ -57,6 +64,7 @@ class Faq extends Template implements IdentityInterface
         MetaStore $metaStore,
         CurrentPage $currentPage,
         BreadcrumbBuilder $breadcrumb,
+        GetBlockByIdentifierInterface $cmsBlocks,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -64,6 +72,7 @@ class Faq extends Template implements IdentityInterface
         $this->metaStore = $metaStore;
         $this->currentPage = $currentPage;
         $this->breadcrumb = $breadcrumb;
+        $this->cmsBlocks = $cmsBlocks;
     }
 
     /**
@@ -93,20 +102,94 @@ class Faq extends Template implements IdentityInterface
     }
 
     /**
-     * Product pages: the general CMS block ('' when none, missing or disabled).
+     * The non-empty question lists shown on this page (own, then the category's), worked out once per request.
+     *
+     * @return list<list<array{question:string,answer:string}>>
+     */
+    public function ownLists(): array
+    {
+        return $this->lists ??= array_values(array_filter([$this->ownQuestions(), $this->categoryQuestions()]));
+    }
+
+    /**
+     * Product pages in the "prepend"/"replace" modes with a usable general CMS block (configured, existing and enabled
+     * for the store view): the questions go inside that block, not in this tab. Without one the page works as in
+     * "tab", so the own questions never disappear.
+     *
+     * @return bool
+     */
+    public function inGeneralBlock(): bool
+    {
+        if ($this->inGeneral !== null) {
+            return $this->inGeneral;
+        }
+        $ctx = $this->currentPage->context();
+        $sid = $this->storeId();
+        if ($ctx === null || $ctx->type !== 'product' || $this->config->faqDisplayMode($sid) === 'tab'
+            || ($identifier = $this->config->faqGenericBlock($sid)) === '') {
+            return $this->inGeneral = false;
+        }
+        try {
+            return $this->inGeneral = (bool)$this->cmsBlocks->execute($identifier, $sid)->isActive();
+        } catch (\Exception $e) {
+            return $this->inGeneral = false;
+        }
+    }
+
+    /**
+     * FAQPage rows of the head graph: the own questions when this tab shows them. Inside the general block the
+     * FAQPage goes in the body next to them (Plugin\Cms\FaqIntoGeneralBlock, faqPageNode()), only when they are
+     * really put there, so the head has none.
+     *
+     * @return list<array{question:string,answer:string}>
+     */
+    public function faqPageQuestions(): array
+    {
+        return $this->inGeneralBlock() ? [] : $this->ownQuestions();
+    }
+
+    /**
+     * The FAQPage node of $rows (plain-text answers).
+     *
+     * @param list<array{question:string,answer:string}> $rows
+     * @return array<string,mixed>
+     */
+    public static function faqPageNode(array $rows): array
+    {
+        return ['@type' => 'FAQPage', 'mainEntity' => array_map(static fn (array $qa): array => [
+            '@type' => 'Question',
+            'name' => $qa['question'],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa['answer']],
+        ], $rows)];
+    }
+
+    /**
+     * The SeoLite accordion of ownLists() (own markup, stylesheet class and script), whatever the display mode.
      *
      * @return string
      */
-    public function genericHtml(): string
+    public function accordionHtml(): string
     {
-        $ctx = $this->currentPage->context();
-        $sid = $this->storeId();
-        if ($ctx === null || $ctx->type !== 'product' || !$this->config->isEnabled($sid) || !$this->config->faqOn('', $sid)
-            || ($identifier = $this->config->faqGenericBlock($sid)) === '') {
+        if (($lists = $this->ownLists()) === []) {
             return '';
         }
-        return trim((string)$this->getLayout()->createBlock(BlockByIdentifier::class, '', ['data' => ['identifier' => $identifier]])
-            ->toHtml());
+        $this->setData('lists', $lists);
+        return parent::_toHtml();
+    }
+
+    /**
+     * One accordion item, same markup as a CMS FAQ block. Without $aria for items inside a foreign accordion whose
+     * script does not update aria-expanded.
+     *
+     * @param array{question:string,answer:string} $qa
+     * @param bool $aria
+     * @return string
+     */
+    public function itemHtml(array $qa, bool $aria = true): string
+    {
+        return '<div class="faq-acc-item"><button type="button" class="faq-acc-q"' . ($aria ? ' aria-expanded="false"' : '')
+            . '><span>' . $this->escapeHtml($qa['question']) . '</span><span class="faq-acc-caret"></span></button>'
+            . '<div class="faq-acc-a"><div class="faq-acc-a-inner">' . $this->paragraphs($qa['answer']) . '</div></div></div>';
     }
 
     /**
@@ -136,14 +219,14 @@ class Faq extends Template implements IdentityInterface
     }
 
     /**
-     * The stylesheet only when the block will print something (same condition as _toHtml()).
+     * The stylesheet only when there are questions to show (in this tab or inside the general block).
      *
      * @return $this
      */
     protected function _prepareLayout()
     {
-        [$lists, $generic] = $this->content();
-        if ($lists !== [] || $generic !== '') {
+        // Also in the "prepend"/"replace" modes: the head is rendered before the general block that shows them.
+        if ($this->ownLists() !== []) {
             $this->pageConfig->addPageAsset('SMCstylus_SeoLite::css/faq.css');
         }
         return parent::_prepareLayout();
@@ -154,22 +237,7 @@ class Faq extends Template implements IdentityInterface
      */
     protected function _toHtml(): string
     {
-        [$lists, $generic] = $this->content();
-        if ($lists === [] && $generic === '') {
-            return '';
-        }
-        $this->setData('lists', $lists)->setData('generic_html', $generic);
-        return parent::_toHtml();
-    }
-
-    /**
-     * The non-empty question lists and the general block, worked out once per request.
-     *
-     * @return array{0:list<list<array{question:string,answer:string}>>,1:string}
-     */
-    private function content(): array
-    {
-        return $this->content ??= [array_values(array_filter([$this->ownQuestions(), $this->categoryQuestions()])), $this->genericHtml()];
+        return $this->inGeneralBlock() ? '' : $this->accordionHtml();
     }
 
     /**

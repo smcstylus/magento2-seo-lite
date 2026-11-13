@@ -15,6 +15,7 @@ namespace SMCstylus\SeoLite\Model\Schema;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Review\Model\ReviewFactory;
+use SMCstylus\MainCore\Model\Catalog\OptionText;
 use SMCstylus\SeoLite\Model\Config;
 
 /**
@@ -71,8 +72,8 @@ class ProductBuilder
             'mpn' => $sku,
             'gtin13' => self::isGtin13($sku) ? $sku : null,
             'brand' => ($brand = $this->brand($product, $sid)) !== '' ? ['@type' => 'Brand', 'name' => $brand] : null,
-            'color' => $this->attributeText($product, 'color'),
-            'material' => $this->attributeText($product, 'material'),
+            'color' => $this->attributeText($product, 'color', $sid),
+            'material' => $this->attributeText($product, 'material', $sid),
             'additionalProperty' => $this->properties($product, $sid),
             'offers' => $this->offer->build($product, $url),
         ];
@@ -119,7 +120,7 @@ class ProductBuilder
     private function brand(Product $product, int $sid): string
     {
         $code = $this->config->alwaysSeoLiteBrand($sid) ? '' : $this->config->brandAttribute($sid);
-        return ($code !== '' ? $this->attributeText($product, $code) : '') ?: $this->config->brandFallback($sid);
+        return ($code !== '' ? $this->attributeText($product, $code, $sid) : '') ?: $this->config->brandFallback($sid);
     }
 
     /**
@@ -127,9 +128,10 @@ class ProductBuilder
      *
      * @param Product $product
      * @param string $code
+     * @param int $sid store view of the option texts
      * @return string
      */
-    private function attributeText(Product $product, string $code): string
+    private function attributeText(Product $product, string $code, int $sid): string
     {
         $attribute = $product->getResource()->getAttribute($code);
         if (!$attribute) {
@@ -138,7 +140,7 @@ class ProductBuilder
         if (!$attribute->usesSource()) {
             return self::text($product->getData($code));
         }
-        $text = self::text($product->getAttributeText($code));
+        $text = self::text(OptionText::inStore($attribute, $sid, static fn () => $attribute->getSource()->getOptionText($product->getData($code))));
         // A purely numeric text is an option ID the store has no label for (or a bare number): dropped, never published.
         return ctype_digit(str_replace([',', ' '], '', $text)) ? '' : $text;
     }
@@ -160,7 +162,7 @@ class ProductBuilder
             if (!$attribute->getIsVisibleOnFront() || $attribute->getFrontendInput() === 'price' || $raw === null || $raw === '' || $raw === false) {
                 continue;
             }
-            $value = $attribute->usesSource() ? $this->attributeText($product, $code) : self::text($attribute->getFrontend()->getValue($product));
+            $value = $attribute->usesSource() ? $this->attributeText($product, $code, $sid) : self::text($attribute->getFrontend()->getValue($product));
             $name = self::text($attribute->getStoreLabel($sid));
             if ($value !== '' && $name !== '') {
                 $out[] = ['@type' => 'PropertyValue', 'name' => $name, 'value' => $value];

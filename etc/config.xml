@@ -113,6 +113,7 @@ utm_*</ignored_params>
                 <category>0</category>
                 <category_on_product>0</category_on_product>
                 <generic_block></generic_block>
+                <display_mode>tab</display_mode>
             </faq>
             <hreflang>
                 <enabled>1</enabled>

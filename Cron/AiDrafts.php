@@ -26,6 +26,9 @@ use SMCstylus\SeoLite\Model\Config;
  * once; AI switched off or not connected stops the run without touching the rest. A rate limit (429, also a daily
  * cap) is not the draft's fault: the attempt is given back, the run stops and the whole queue waits
  * (DraftQueue::pause(): until the provider's reset time when it sent one, else a growing backoff); runs before that time do nothing. One run at a time (named DB lock), in its own cron group, taking no new draft after TIME_BUDGET seconds.
+ * The batch runs grouped by store view, each group inside one frontend emulation of it (option texts and labels in its
+ * language), queue order kept within a group. A store view that cannot be resolved or emulated (deleted: store_id has
+ * no foreign key) fails its own group's drafts with error code "store"; the other groups still run.
  * The attempt is counted before the call, so a draft that kills the process (e.g. an image) cannot loop forever.
  * Logs counts and error codes only, never prompt or answer text.
  */
@@ -90,63 +93,44 @@ class AiDrafts
             $pause = $this->config->aiBulk('pause_ms');
             $images = true;
             $resumed = false;
-            foreach ($rows as $i => $row) {
-                if ($i > 0 && microtime(true) - $started >= $budget) {
-                    $out['stopped'] = 'time';
-                    break;
-                }
-                if ($i > 0 && $pause > 0) {
-                    usleep($pause * 1000);
-                }
-                $id = (int)$row['draft_id'];
-                $attempts = (int)$row['attempts'] + 1;
-                if ($attempts > $max) {
-                    // Counted before a call that never came back (process died): give up on it.
-                    $this->queue->update([$id], ['status' => 'failed', 'error_code' => $row['error_code'] ?: 'error'], ['queued']);
-                    $out['failed']++;
+            // One frontend emulation per store view (Suggestions::inStoreView()), not one per draft; the queue order
+            // is kept inside each store view.
+            $groups = [];
+            foreach ($rows as $row) {
+                $groups[(int)$row['store_id']][] = $row;
+            }
+            $i = 0;
+            foreach ($groups as $storeId => $group) {
+                $entered = false;
+                try {
+                    $stop = $this->suggestions->inStoreView($storeId, function () use ($group, $started, $budget, $pause, $max, &$i, &$images, &$resumed, &$out, &$entered): bool {
+                        $entered = true;
+                        foreach ($group as $row) {
+                            if ($i > 0 && microtime(true) - $started >= $budget) {
+                                $out['stopped'] = 'time';
+                                return true;
+                            }
+                            if ($i > 0 && $pause > 0) {
+                                usleep($pause * 1000);
+                            }
+                            $i++;
+                            if ($this->one($row, $max, $images, $resumed, $out)) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    });
+                } catch (\Throwable $e) {
+                    if ($entered) {
+                        throw $e;
+                    }
+                    // The store view is gone or cannot be emulated: no call made, its drafts fail, the next group runs.
+                    $out['failed'] += $this->queue->update(array_column($group, 'draft_id'), ['status' => 'failed', 'error_code' => 'store'], ['queued']);
+                    $this->loggers->getForModule('SMCstylus_SeoLite')->error('AI drafts of store ' . $storeId . ' failed (' . count($group) . '): ' . get_class($e));
                     continue;
                 }
-                $this->queue->update([$id], ['attempts' => $attempts], ['queued']);
-                try {
-                    $draft = $this->suggestions->draft($row, $images);
-                    if ($row['field'] === 'image_alt' && !empty($draft['image_sent']) && !$draft['vision']) {
-                        // An image was sent and not looked at: no point sending more in this run (none attached says nothing).
-                        $images = false;
-                    }
-                    $this->queue->update([$id], [
-                        'status' => 'ready', 'draft_value' => $draft['value'], 'name' => mb_substr($draft['name'], 0, 255),
-                        'provider' => $draft['provider'], 'model' => mb_substr($draft['model'], 0, 255),
-                        'agent' => mb_substr($draft['agent'], 0, 255), 'attempts' => $attempts, 'error_code' => null,
-                    ], ['queued']);
-                    $out['ready']++;
-                    if (!$resumed) {
-                        $this->queue->resume();
-                        $resumed = true;
-                    }
-                } catch (AiException $e) {
-                    $code = substr($e->errorCode, 0, 32);
-                    if (in_array($code, self::STOP, true)) {
-                        // Not the draft's fault: the attempt is given back.
-                        $this->queue->update([$id], ['attempts' => $attempts - 1], ['queued']);
-                        $out['stopped'] = $code;
-                        break;
-                    }
-                    if ($code === 'http_429') {
-                        // Rate limit or daily cap: attempt given back, the whole queue waits.
-                        $this->queue->update([$id], ['attempts' => $attempts - 1, 'error_code' => $code], ['queued']);
-                        $out['requeued']++;
-                        $out['stopped'] = $code;
-                        $out['paused_until'] = $this->queue->pause($e->retryAfter);
-                        break;
-                    }
-                    $again = $code === 'timeout' || $code === 'bad_response' || preg_match('/^http_(0|5\d\d)$/', $code);
-                    $failed = !$again || $attempts >= $max;
-                    $this->queue->update([$id], ['status' => $failed ? 'failed' : 'queued', 'attempts' => $attempts, 'error_code' => $code], ['queued']);
-                    $out[$failed ? 'failed' : 'requeued']++;
-                } catch (\Throwable $e) {
-                    $this->queue->update([$id], ['status' => 'failed', 'attempts' => $attempts, 'error_code' => 'error'], ['queued']);
-                    $out['failed']++;
-                    $this->loggers->getForModule('SMCstylus_SeoLite')->error('AI draft ' . $id . ' failed: ' . get_class($e));
+                if ($stop) {
+                    break;
                 }
             }
         } finally {
@@ -156,5 +140,70 @@ class AiDrafts
             $this->loggers->getForModule('SMCstylus_SeoLite')->info('AI drafts run', $out);
         }
         return $out;
+    }
+
+    /**
+     * One draft: the attempt counted, the call made, the row updated.
+     *
+     * @param array $row
+     * @param int $max max_attempts
+     * @param bool $images false once a provider answered without looking at an image (this run)
+     * @param bool $resumed the queue's pause was cleared on this run
+     * @param array $out run counts
+     * @return bool true = the run stops (AI unavailable or rate limit)
+     */
+    private function one(array $row, int $max, bool &$images, bool &$resumed, array &$out): bool
+    {
+        $id = (int)$row['draft_id'];
+        $attempts = (int)$row['attempts'] + 1;
+        if ($attempts > $max) {
+            // Counted before a call that never came back (process died): give up on it.
+            $this->queue->update([$id], ['status' => 'failed', 'error_code' => $row['error_code'] ?: 'error'], ['queued']);
+            $out['failed']++;
+            return false;
+        }
+        $this->queue->update([$id], ['attempts' => $attempts], ['queued']);
+        try {
+            $draft = $this->suggestions->draft($row, $images);
+            if ($row['field'] === 'image_alt' && !empty($draft['image_sent']) && !$draft['vision']) {
+                // An image was sent and not looked at: no point sending more in this run (none attached says nothing).
+                $images = false;
+            }
+            $this->queue->update([$id], [
+                'status' => 'ready', 'draft_value' => $draft['value'], 'name' => mb_substr($draft['name'], 0, 255),
+                'provider' => $draft['provider'], 'model' => mb_substr($draft['model'], 0, 255),
+                'agent' => mb_substr($draft['agent'], 0, 255), 'attempts' => $attempts, 'error_code' => null,
+            ], ['queued']);
+            $out['ready']++;
+            if (!$resumed) {
+                $this->queue->resume();
+                $resumed = true;
+            }
+        } catch (AiException $e) {
+            $code = substr($e->errorCode, 0, 32);
+            if (in_array($code, self::STOP, true)) {
+                // Not the draft's fault: the attempt is given back.
+                $this->queue->update([$id], ['attempts' => $attempts - 1], ['queued']);
+                $out['stopped'] = $code;
+                return true;
+            }
+            if ($code === 'http_429') {
+                // Rate limit or daily cap: attempt given back, the whole queue waits.
+                $this->queue->update([$id], ['attempts' => $attempts - 1, 'error_code' => $code], ['queued']);
+                $out['requeued']++;
+                $out['stopped'] = $code;
+                $out['paused_until'] = $this->queue->pause($e->retryAfter);
+                return true;
+            }
+            $again = $code === 'timeout' || $code === 'bad_response' || preg_match('/^http_(0|5\d\d)$/', $code);
+            $failed = !$again || $attempts >= $max;
+            $this->queue->update([$id], ['status' => $failed ? 'failed' : 'queued', 'attempts' => $attempts, 'error_code' => $code], ['queued']);
+            $out[$failed ? 'failed' : 'requeued']++;
+        } catch (\Throwable $e) {
+            $this->queue->update([$id], ['status' => 'failed', 'attempts' => $attempts, 'error_code' => 'error'], ['queued']);
+            $out['failed']++;
+            $this->loggers->getForModule('SMCstylus_SeoLite')->error('AI draft ' . $id . ' failed: ' . get_class($e));
+        }
+        return false;
     }
 }

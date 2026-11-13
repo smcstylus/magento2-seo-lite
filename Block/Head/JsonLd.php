@@ -29,7 +29,8 @@ use SMCstylus\SeoLite\Model\Schema\WebSiteBuilder;
 /**
  * One @graph per page. Organization and WebSite on the home page only; Product on product pages; BlogPosting on Blog
  * posts; BreadcrumbList on every page that has a trail (not on the home page); FAQPage from the product's or category's
- * own questions while the FAQ block is on the page (never from the general CMS block).
+ * own questions while the FAQ block is on the page (never from the general CMS block; inside that block, display modes
+ * "prepend"/"replace", the FAQPage is in the body instead).
  */
 class JsonLd extends AbstractBlock
 {
@@ -123,14 +124,11 @@ class JsonLd extends AbstractBlock
             $this->graph->add($this->blogPosting->build($ctx));
         }
         // The head renders before the body: the block's request-cached data, read while the block is still in the layout
-        // (a tab manager that drops the tab removes it).
+        // (a tab manager that drops the tab removes it). Inside the general CMS block (display modes "prepend"/"replace")
+        // it gives none: the FAQPage goes in the body where the questions are put (Plugin\Cms\FaqIntoGeneralBlock).
         $faq = $this->getLayout()->getBlock('smcstylus.seolite.faq');
-        if ($faq instanceof Faq && $this->config->schemaOn('faq_page', $sid) && ($rows = $faq->ownQuestions()) !== []) {
-            $this->graph->add(['@type' => 'FAQPage', 'mainEntity' => array_map(static fn (array $qa): array => [
-                '@type' => 'Question',
-                'name' => $qa['question'],
-                'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa['answer']],
-            ], $rows)]);
+        if ($faq instanceof Faq && $this->config->schemaOn('faq_page', $sid) && ($rows = $faq->faqPageQuestions()) !== []) {
+            $this->graph->add(Faq::faqPageNode($rows));
         }
         if ($this->config->schemaOn('breadcrumb', $sid) && ($trail = $this->breadcrumb->build()) !== null) {
             $this->graph->add($trail);

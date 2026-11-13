@@ -12,9 +12,11 @@ declare(strict_types=1);
 
 namespace SMCstylus\SeoLite\Model\Ai;
 
+use Magento\Framework\App\Area;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Backend\Model\UrlInterface as BackendUrl;
+use Magento\Store\Model\App\Emulation;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use SMCstylus\MainCore\Model\Ai\AiException;
@@ -60,6 +62,8 @@ class Suggestions
     private BackendUrl $backendUrl;
     /** @var DraftImages */
     private DraftImages $images;
+    /** @var Emulation */
+    private Emulation $emulation;
 
     /**
      * @param AiService $ai
@@ -70,6 +74,7 @@ class Suggestions
      * @param ScopeConfigInterface $scopeConfig
      * @param BackendUrl $backendUrl
      * @param DraftImages $images
+     * @param Emulation $emulation
      */
     public function __construct(
         AiService $ai,
@@ -79,7 +84,8 @@ class Suggestions
         StoreManagerInterface $storeManager,
         ScopeConfigInterface $scopeConfig,
         BackendUrl $backendUrl,
-        DraftImages $images
+        DraftImages $images,
+        Emulation $emulation
     ) {
         $this->ai = $ai;
         $this->aiSettings = $aiSettings;
@@ -89,6 +95,7 @@ class Suggestions
         $this->scopeConfig = $scopeConfig;
         $this->backendUrl = $backendUrl;
         $this->images = $images;
+        $this->emulation = $emulation;
     }
 
     /**
@@ -244,15 +251,9 @@ class Suggestions
         $agent = $this->agents()[0];
         $store = $this->store((int)$row['store_id']);
         $locale = $this->locale($store->getId());
-        $context = $this->prompts->context($type, $id, (int)$store->getId());
+        $context = $this->draftContext($type, $id, $field, (int)$store->getId());
         if ($context['name'] === '') {
             throw new AiException('not_found', __('The item no longer exists.'));
-        }
-        if ($type === 'category' && ($field === 'faq' || $field === 'description')) {
-            $context['products'] = $this->prompts->categoryProducts($id, (int)$store->getId());
-        }
-        if ($field === 'faq') {
-            $context['generic_faq'] = $this->prompts->genericQuestions($this->config->faqGenericBlock((int)$store->getId()), (int)$store->getId());
         }
         $in = ['type' => $type, 'field' => $field, 'agent' => $agent, 'context' => $context, 'locale' => $locale,
             'language' => $this->language($locale, 'en')];
@@ -292,6 +293,64 @@ class Suggestions
         }
         return ['value' => $value, 'name' => $context['name'], 'provider' => $provider, 'model' => $model,
             'agent' => (string)$agent['name'], 'vision' => $vision, 'image_sent' => $uri !== null];
+    }
+
+    /**
+     * Runs $fn in the frontend environment of store view $storeId (0 = the default store view): option texts and
+     * __()-based labels (Yes/No, source models) come in its language, also in cron, where nothing else loads them. The
+     * drafts worker wraps each store view's drafts in one call (Cron\AiDrafts). Inside an emulation that is already
+     * running (that one, or any caller's) $fn just runs: Magento does not nest emulations, and stopping here would end
+     * the outer one. PromptBuilder still switches the locale to the draft's store view then.
+     *
+     * @param int $storeId
+     * @param callable():mixed $fn
+     * @return mixed what $fn returns
+     */
+    public function inStoreView(int $storeId, callable $fn): mixed
+    {
+        if ($this->emulating()) {
+            return $fn();
+        }
+        $this->emulation->startEnvironmentEmulation((int)$this->store($storeId)->getId(), Area::AREA_FRONTEND, true);
+        try {
+            return $fn();
+        } finally {
+            $this->emulation->stopEnvironmentEmulation();
+        }
+    }
+
+    /**
+     * What a draft's prompt says about the entity, read in the store view's frontend environment (inStoreView()).
+     *
+     * @param string $type
+     * @param int $id
+     * @param string $field
+     * @param int $storeId
+     * @return array PromptBuilder::context(), plus products / generic_faq for the fields that use them
+     */
+    private function draftContext(string $type, int $id, string $field, int $storeId): array
+    {
+        return $this->inStoreView($storeId, function () use ($type, $id, $field, $storeId): array {
+            $context = $this->prompts->context($type, $id, $storeId);
+            if ($context['name'] !== '' && $type === 'category' && ($field === 'faq' || $field === 'description')) {
+                $context['products'] = $this->prompts->categoryProducts($id, $storeId);
+            }
+            if ($context['name'] !== '' && $field === 'faq') {
+                $context['generic_faq'] = $this->prompts->genericQuestions($this->config->faqGenericBlock($storeId), $storeId);
+            }
+            return $context;
+        });
+    }
+
+    /**
+     * Whether a store emulation is running. Emulation has no public check, so its private state is read.
+     *
+     * @return bool
+     */
+    private function emulating(): bool
+    {
+        // ponytail: reads Emulation's private $initialEnvironmentInfo; switch to a public check if Magento adds one.
+        return (bool)\Closure::bind(fn (): bool => $this->initialEnvironmentInfo !== null, $this->emulation, Emulation::class)();
     }
 
     /**

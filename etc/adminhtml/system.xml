@@ -392,7 +392,7 @@
                 <field id="reasoning" translate="label comment" type="select" sortOrder="25" showInDefault="1" showInWebsite="1" canRestore="1">
                     <label>Thinking</label>
                     <source_model>SMCstylus\SeoLite\Model\Config\Source\Reasoning</source_model>
-                    <comment><![CDATA[Default of the Thinking select in the panel. Off asks OpenRouter-style providers to skip reasoning, so the whole budget goes to the answer; other providers ignore it.]]></comment>
+                    <comment><![CDATA[Default of the Thinking select in the panel. Off asks OpenRouter-style providers to skip reasoning, so the whole budget goes to the answer. On the OpenAI ChatGPT subscription, whose backend cannot turn reasoning off, Off sends the model's lowest reasoning level and Low the nearest level the model supports; Model default sends nothing. Other providers ignore it.]]></comment>
                 </field>
                 <field id="agents" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" canRestore="1">
                     <label>Agents</label>
@@ -531,7 +531,7 @@
             </group>
             <group id="faq" translate="label comment" sortOrder="96" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>FAQ</label>
-                <comment><![CDATA[Questions and answers per product and category, edited in the SMCstylus SEO panel (plain text). On product pages: the product's questions, then its category's, then the general block, in a "detailed info" tab; on category pages: the category's questions under the product list.]]></comment>
+                <comment><![CDATA[Questions and answers per product and category, edited in the SMCstylus SEO panel (plain text). On product pages: the product's questions, then its category's, in a "detailed info" tab or inside the general block (Display mode); on category pages: the category's questions under the product list.]]></comment>
                 <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Enable FAQ</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
@@ -552,7 +552,12 @@
                 </field>
                 <field id="generic_block" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>General FAQ block (CMS block identifier)</label>
-                    <comment><![CDATA[Shown on product pages after the product's and category's questions. Empty = none.]]></comment>
+                    <comment><![CDATA[The CMS block of the general questions, shown on product pages by the theme or a tab manager. Display mode "Same tab" puts the own questions inside it. Empty = none.]]></comment>
+                </field>
+                <field id="display_mode" translate="label comment" type="select" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Display mode on product pages</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\FaqDisplayMode</source_model>
+                    <comment><![CDATA["Same tab" needs the general FAQ block above; the SeoLite FAQ tab then stays empty and disappears. Category pages are not affected.]]></comment>
                 </field>
             </group>
             <group id="indexnow" translate="label comment" sortOrder="97" showInDefault="1" showInWebsite="1" showInStore="1">

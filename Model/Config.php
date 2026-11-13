@@ -227,6 +227,18 @@ class Config
     }
 
     /**
+     * Where the product page shows the own questions: tab (SeoLite's tab), prepend or replace (inside the general block).
+     *
+     * @param int|null $store
+     * @return string
+     */
+    public function faqDisplayMode(?int $store = null): string
+    {
+        $mode = $this->value('faq/display_mode', $store);
+        return in_array($mode, ['prepend', 'replace'], true) ? $mode : 'tab';
+    }
+
+    /**
      * IndexNow switch of a store view (its own switch, independent of the module's General switch).
      *
      * @param int|null $store

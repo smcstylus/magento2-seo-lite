@@ -14,12 +14,14 @@ namespace SMCstylus\SeoLite\Model;
 
 use Magento\Catalog\Api\CategoryRepositoryInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\DataObject;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Store\Model\Store;
+use SMCstylus\MainCore\Model\Catalog\OptionText;
 use SMCstylus\SeoLite\Model\Resolver\Context;
 
 /**
@@ -250,16 +252,21 @@ class Resolver
         if ($ctx->type === 'product' && $entity !== null) {
             $vars['price'] = $uses('price') ? $this->price($entity, $store) : '';
             $vars['category'] = $uses('category') ? $this->firstCategory($entity, $ctx->storeId) : '';
-            if ($uses('brand')) {
-                $manufacturer = $entity->getResource()->getAttribute('manufacturer') ? $entity->getAttributeText('manufacturer') : '';
-                $manufacturer = is_array($manufacturer) ? implode(', ', $manufacturer) : (is_string($manufacturer) ? $manufacturer : '');
-                $vars['brand'] = $manufacturer !== '' ? $manufacturer : $vars['brand'];
-            }
-            if (preg_match_all('/\{attribute:(\w+)\}/', $tpl, $found)) {
-                foreach (array_unique($found[1]) as $code) {
-                    $vars['attribute:' . $code] = $this->attributeText($entity, $code);
-                }
-            }
+            // Option texts and __()-based labels (Yes/No, source models) in the store view's language, also in the
+            // admin preview: one locale switch for all of them (none when the request is on that locale already).
+            $vars = !$uses('brand') && !str_contains($tpl, '{attribute:') ? $vars
+                : OptionText::withStoreLocale($ctx->storeId, function () use ($vars, $uses, $entity, $tpl, $ctx): array {
+                    if ($uses('brand')) {
+                        $manufacturer = $this->attributeText($entity, 'manufacturer', $ctx->storeId);
+                        $vars['brand'] = $manufacturer !== '' ? $manufacturer : $vars['brand'];
+                    }
+                    if (preg_match_all('/\{attribute:(\w+)\}/', $tpl, $found)) {
+                        foreach (array_unique($found[1]) as $code) {
+                            $vars['attribute:' . $code] = $this->attributeText($entity, $code, $ctx->storeId);
+                        }
+                    }
+                    return $vars;
+                });
         }
         return $vars;
     }
@@ -267,15 +274,21 @@ class Resolver
     /**
      * @param object $product
      * @param string $code
+     * @param int $storeId store view of the option texts
      * @return string
      */
-    private function attributeText(object $product, string $code): string
+    private function attributeText(object $product, string $code, int $storeId): string
     {
         $attribute = $product->getResource()->getAttribute($code);
-        if (!$attribute) {
-            return '';
+        if (!is_object($attribute)) {
+            // The audit's stand-in entity answers true and holds the store's label itself.
+            return $attribute ? trim((string)$product->getAttributeText($code)) : '';
         }
-        $v = $attribute->usesSource() ? $product->getAttributeText($code) : $product->getData($code);
+        if ($attribute->usesSource()) {
+            // As the storefront shows it in that store view: option labels (multiselect joined with ", "), Yes/No.
+            return $product instanceof DataObject ? trim(strip_tags(OptionText::text($attribute, $product, $storeId))) : '';
+        }
+        $v = $product->getData($code);
         $text = static fn ($x): string => is_scalar($x) || $x instanceof \Stringable ? trim((string)$x) : '';
         return is_array($v) ? implode(', ', array_filter(array_map($text, $v), 'strlen')) : $text($v);
     }

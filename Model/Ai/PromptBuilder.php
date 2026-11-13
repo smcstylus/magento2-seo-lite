@@ -19,6 +19,7 @@ use Magento\Catalog\Model\Product\Visibility;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
 use Magento\Cms\Api\PageRepositoryInterface;
 use Magento\Framework\App\ResourceConnection;
+use SMCstylus\MainCore\Model\Catalog\OptionText;
 use SMCstylus\SeoLite\Model\Config;
 use SMCstylus\SeoLite\Ui\PanelBuilder;
 
@@ -110,15 +111,21 @@ class PromptBuilder
                 $out['name'] = (string)$p->getName();
                 $out['content'] = (string)$p->getData('short_description') . ' ' . (string)$p->getData('description');
                 $out['attributes'] = ['SKU' => (string)$p->getSku()];
-                foreach ($p->getAttributes() as $attribute) {
-                    if (!$attribute->getIsVisibleOnFront() || count($out['attributes']) >= 13) {
-                        continue;
+                // Option texts and __()-based labels (Yes/No, source models) in the store view's language; one locale
+                // switch for the loop (none when a store emulation already set it, as for the drafts worker).
+                $out['attributes'] = OptionText::withStoreLocale($storeId, static function () use ($p, $storeId, $out): array {
+                    $attributes = $out['attributes'];
+                    foreach ($p->getAttributes() as $attribute) {
+                        if (!$attribute->getIsVisibleOnFront() || count($attributes) >= 13) {
+                            continue;
+                        }
+                        $value = trim(strip_tags(OptionText::text($attribute, $p, $storeId)));
+                        if ($value !== '') {
+                            $attributes[(string)$attribute->getStoreLabel($storeId)] = $value;
+                        }
                     }
-                    $value = $attribute->getFrontend()->getValue($p);
-                    if (is_string($value) && trim(strip_tags($value)) !== '') {
-                        $out['attributes'][(string)$attribute->getStoreLabel($storeId)] = trim(strip_tags($value));
-                    }
-                }
+                    return $attributes;
+                });
                 $cats = $p->getCategoryCollection()->setStoreId($storeId)->addAttributeToSelect('name');
                 foreach ($cats as $cat) {
                     $out['categories'][] = (string)$cat->getName();
