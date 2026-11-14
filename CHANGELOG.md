@@ -3,6 +3,17 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.1] - 2026-11-14
+
+### Added
+
+- Trust block: "equals" accepts a leading `!` with a comma list (`!110,111`) = the attribute is none of these values or labels; a product without a value passes. Lets a row skip a wrong option (e.g. a "discontinued" value in a delivery time attribute).
+
+### Fixed
+
+- Trust block linked-product condition: the linked product must be enabled in the store view, assigned to the store's website and in stock; a disabled, foreign or out-of-stock sample no longer shows the row. Works on editions with content staging (row id).
+- `{attribute:CODE}`: HTML entities of the value are decoded before the page escapes it (no `&amp;nbsp;`); attribute codes with capitals are recognised.
+
 ## [1.5.0] - 2026-11-14
 
 Requires SMCstylus Main Core 1.30.2 (unchanged).

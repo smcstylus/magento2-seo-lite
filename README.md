@@ -258,11 +258,13 @@ standard description block (`product.info.description`), or both.
   `transitTime`, which always comes from the Shipping group.
 - **Conditions** (optional; all that are set must match): "Only if attribute (code)" with "equals" empty = the
   attribute has a value (not empty, not 0 / No); with a value = its raw value, one of its multiselect values or its
-  option label equals that text (case-insensitive); an unknown attribute never matches. "Only in category IDs" (comma
+  option label equals that text (case-insensitive); with a leading `!` and a comma list (`!110,111`) = none of them
+  (a product without a value passes), e.g. to leave out an option that is not a delivery time; an unknown attribute
+  never matches. "Only in category IDs" (comma
   separated) = the product is in one of them or in one of their subcategories (only categories active in the store
   view count). "Only with a linked product" (related, up-sell or cross-sell) "from attribute set" = the product has
-  such a link to a product of that attribute set (for example an up-sell to a sample product); one query per product
-  page. The linked product's status is not checked.
+  such a link to a product of that attribute set (for example an up-sell to a sample product) that is enabled in the
+  store view, assigned to its website and in stock; one query per product page.
 - Rows are sorted by their sort order, then as entered.
 - The output is the same for every visitor (settings and product data only, tagged with the product), so product pages
   stay in the full page cache; refresh the page cache after changing the settings. Products assigned to a category

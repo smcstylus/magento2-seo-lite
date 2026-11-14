@@ -12,9 +12,11 @@ declare(strict_types=1);
 
 namespace SMCstylus\SeoLite\Model;
 
+use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\EntityManager\MetadataPool;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use SMCstylus\MainCore\Model\Catalog\OptionText;
@@ -30,7 +32,7 @@ use SMCstylus\SeoLite\Model\Config\Source\TrustLinkType;
 class TrustBlock
 {
     /** {attribute:CODE} in a row text. */
-    public const ATTRIBUTE_VAR = '/\{attribute:([a-z][a-z0-9_]*)\}/';
+    public const ATTRIBUTE_VAR = '/\{attribute:([a-zA-Z][a-zA-Z0-9_]*)\}/';
     public const VARIABLES = ['free_over', 'currency', 'transit_min', 'transit_max', 'handling_min', 'handling_max', 'return_days', 'phone'];
 
     /** @var Config */
@@ -41,7 +43,9 @@ class TrustBlock
     private StoreManagerInterface $storeManager;
     /** @var ResourceConnection */
     private ResourceConnection $resource;
-    /** @var array<int,list<array{0:int,1:int}>> linkedSets() of this request, by product id */
+    /** @var MetadataPool */
+    private MetadataPool $metadataPool;
+    /** @var array<string,list<array{0:int,1:int}>> linkedSets() of this request, by "product id/store id" */
     private array $links = [];
 
     /**
@@ -49,13 +53,16 @@ class TrustBlock
      * @param ScopeConfigInterface $scopeConfig
      * @param StoreManagerInterface $storeManager
      * @param ResourceConnection $resource
+     * @param MetadataPool $metadataPool
      */
     public function __construct(
         Config $config,
         ScopeConfigInterface $scopeConfig,
         StoreManagerInterface $storeManager,
-        ResourceConnection $resource
+        ResourceConnection $resource,
+        MetadataPool $metadataPool
     ) {
+        $this->metadataPool = $metadataPool;
         $this->config = $config;
         $this->scopeConfig = $scopeConfig;
         $this->storeManager = $storeManager;
@@ -81,7 +88,7 @@ class TrustBlock
         foreach ($cfg['rows'] as $row) {
             if (($row['attribute'] !== '' && !$this->attributeMatches($product, $row['attribute'], $row['attribute_value']))
                 || ($row['categories'] !== [] && array_intersect($row['categories'], $trail ??= $this->categoryTrail($product, $storeId)) === [])
-                || (($row['link_type'] !== '' || $row['link_set'] > 0) && !$this->hasLinked($product, $row['link_type'], $row['link_set']))) {
+                || (($row['link_type'] !== '' || $row['link_set'] > 0) && !$this->hasLinked($product, $storeId, $row['link_type'], $row['link_set']))) {
                 continue;
             }
             $vars ??= $this->variables($storeId);
@@ -134,7 +141,7 @@ class TrustBlock
     public static function fill(string $text, array $vars): ?string
     {
         $missing = false;
-        $out = preg_replace_callback('/\{(' . implode('|', self::VARIABLES) . '|attribute:[a-z][a-z0-9_]*)\}/', static function (array $m) use ($vars, &$missing): string {
+        $out = preg_replace_callback('/\{(' . implode('|', self::VARIABLES) . '|attribute:[a-zA-Z][a-zA-Z0-9_]*)\}/', static function (array $m) use ($vars, &$missing): string {
             $v = $vars[$m[1]] ?? '';
             $missing = $missing || $v === '';
             return $v;
@@ -144,7 +151,8 @@ class TrustBlock
 
     /**
      * Without $want: the attribute has a value (not empty, not 0 / No). With $want: its raw value, one of its
-     * multiselect values or its option label equals $want (case-insensitive). An unknown attribute never matches.
+     * multiselect values or its option label equals $want (case-insensitive). With "!a,b": none of them equals a or b
+     * (an empty value passes). An unknown attribute never matches.
      *
      * @param Product $product
      * @param string $code
@@ -153,14 +161,16 @@ class TrustBlock
      */
     private function attributeMatches(Product $product, string $code, string $want): bool
     {
-        $attribute = $product->getResource()->getAttribute($code);
+        $attribute = self::attribute($product, $code);
         if (!$attribute) {
             return false;
         }
+        $code = (string)$attribute->getAttributeCode();
         $raw = $product->getData($code);
         $raw = is_array($raw) ? implode(',', array_filter($raw, 'is_scalar')) : (is_scalar($raw) ? trim((string)$raw) : '');
+        $not = str_starts_with($want, '!');
         if (self::isEmpty($raw)) {
-            return false;
+            return $not;
         }
         if ($want === '') {
             return true;
@@ -170,13 +180,14 @@ class TrustBlock
             $text = $product->getAttributeText($code);
             $values = array_merge($values, array_map('strval', is_array($text) ? $text : [$text]));
         }
-        $want = mb_strtolower($want);
+        $wanted = $not ? array_map('trim', explode(',', substr($want, 1))) : [$want];
+        $wanted = array_map('mb_strtolower', array_filter($wanted, 'strlen'));
         foreach ($values as $v) {
-            if (mb_strtolower(trim($v)) === $want) {
-                return true;
+            if (in_array(mb_strtolower(trim($v)), $wanted, true)) {
+                return !$not;
             }
         }
-        return false;
+        return $not;
     }
 
     /**
@@ -189,14 +200,30 @@ class TrustBlock
      */
     private function attributeText(Product $product, string $code, int $storeId): string
     {
-        $attribute = $product->getResource()->getAttribute($code);
-        $raw = $product->getData($code);
+        $attribute = self::attribute($product, $code);
+        $raw = $attribute ? $product->getData((string)$attribute->getAttributeCode()) : null;
         if (!$attribute || self::isEmpty(is_scalar($raw) ? trim((string)$raw) : (is_array($raw) && $raw !== [] ? 'x' : ''))) {
             return '';
         }
         $text = $attribute->usesSource() ? OptionText::text($attribute, $product, $storeId) : (is_scalar($raw) ? (string)$raw : '');
-        $text = trim(strip_tags($text));
+        // The template escapes once: entities of the stored text (&amp;, &nbsp;) become their characters first.
+        $text = trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         return self::isEmpty($text) ? '' : $text;
+    }
+
+    /**
+     * The attribute $code in lower case (the admin only creates lower-case codes; the lookup itself ignores case but
+     * would keep the code as typed, which is not the product's data key). Unknown codes may come back as an empty
+     * attribute object (no id): those count as missing.
+     *
+     * @param Product $product
+     * @param string $code
+     * @return \Magento\Eav\Model\Entity\Attribute\AbstractAttribute|null
+     */
+    private static function attribute(Product $product, string $code)
+    {
+        $attribute = $product->getResource()->getAttribute(strtolower($code));
+        return $attribute && $attribute->getId() ? $attribute : null;
     }
 
     /**
@@ -212,14 +239,15 @@ class TrustBlock
      * Whether the product has a linked product of $type (any type when '') from attribute set $setId (any when 0).
      *
      * @param Product $product
+     * @param int $storeId
      * @param string $type key of TrustLinkType::IDS or ''
      * @param int $setId
      * @return bool
      */
-    private function hasLinked(Product $product, string $type, int $setId): bool
+    private function hasLinked(Product $product, int $storeId, string $type, int $setId): bool
     {
         $typeId = TrustLinkType::IDS[$type] ?? 0;
-        foreach ($this->linkedSets((int)$product->getId()) as [$t, $set]) {
+        foreach ($this->linkedSets($product, $storeId) as [$t, $set]) {
             if (($typeId === 0 || $t === $typeId) && ($setId === 0 || $set === $setId)) {
                 return true;
             }
@@ -228,24 +256,36 @@ class TrustBlock
     }
 
     /**
-     * Link types and attribute sets of the product's linked products, one query per product and request.
-     * ponytail: the linked product's status is not checked (a disabled linked product still counts); join the status
-     * attribute if that matters.
+     * Link types and attribute sets of the product's linked products that a visitor of $storeId can buy: enabled in
+     * the store view (store value, else default), in the store's website and in stock. One query per product, store
+     * view and request.
      *
-     * @param int $productId
+     * @param Product $product
+     * @param int $storeId
      * @return list<array{0:int,1:int}> [link_type_id, attribute_set_id]
      */
-    private function linkedSets(int $productId): array
+    private function linkedSets(Product $product, int $storeId): array
     {
-        if (!isset($this->links[$productId])) {
+        $key = $product->getId() . '/' . $storeId;
+        if (!isset($this->links[$key])) {
             $db = $this->resource->getConnection();
-            $rows = $db->fetchAll($db->select()->distinct()
-                ->from(['l' => $this->resource->getTableName('catalog_product_link')], ['link_type_id'])
-                ->join(['e' => $this->resource->getTableName('catalog_product_entity')], 'e.entity_id = l.linked_product_id', ['attribute_set_id'])
-                ->where('l.product_id = ?', $productId));
-            $this->links[$productId] = array_map(static fn (array $r): array => [(int)$r['link_type_id'], (int)$r['attribute_set_id']], $rows);
+            $t = fn (string $name): string => $this->resource->getTableName($name);
+            // Links and EAV values use the row id on editions with content staging, the entity id otherwise.
+            $linkField = $this->metadataPool->getMetadata(ProductInterface::class)->getLinkField();
+            $status = (int)$product->getResource()->getAttribute('status')->getId();
+            $websiteId = (int)$this->storeManager->getStore($storeId)->getWebsiteId();
+            $select = $db->select()->distinct()
+                ->from(['l' => $t('catalog_product_link')], ['link_type_id'])
+                ->join(['e' => $t('catalog_product_entity')], 'e.entity_id = l.linked_product_id', ['attribute_set_id'])
+                ->join(['w' => $t('catalog_product_website')], $db->quoteInto('w.product_id = e.entity_id AND w.website_id = ?', $websiteId), [])
+                ->join(['ss' => $t('cataloginventory_stock_status')], $db->quoteInto('ss.product_id = e.entity_id AND ss.stock_status = 1 AND ss.website_id IN (0, ?)', $websiteId), [])
+                ->joinLeft(['s0' => $t('catalog_product_entity_int')], $db->quoteInto("s0.$linkField = e.$linkField AND s0.store_id = 0 AND s0.attribute_id = ?", $status), [])
+                ->joinLeft(['sv' => $t('catalog_product_entity_int')], $db->quoteInto("sv.$linkField = e.$linkField AND sv.attribute_id = $status AND sv.store_id = ?", $storeId), [])
+                ->where('l.product_id = ?', (int)$product->getData($linkField))
+                ->where('COALESCE(sv.value, s0.value) = 1');
+            $this->links[$key] = array_map(static fn (array $r): array => [(int)$r['link_type_id'], (int)$r['attribute_set_id']], $db->fetchAll($select));
         }
-        return $this->links[$productId];
+        return $this->links[$key];
     }
 
     /**
