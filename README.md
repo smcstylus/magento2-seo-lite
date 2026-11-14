@@ -155,8 +155,9 @@ says so and links to the Main Core settings.
 
 <sub>Generate all: three suggestions per field with their length; Apply fills the form, Save keeps it.</sub>
 
-- The prompt is built from the name, descriptions, category and main attributes of the page, or its content without
-  HTML (up to 6000 characters). The text is sent to the provider you chose; prompts and answers are never logged.
+- The prompt is built from the name, descriptions, category and main attributes of the page (the attributes shown on
+  the storefront, plus Magento's **Country of Manufacture** whenever the product has one, so instructions can tie an
+  origin statement to it), or its content without HTML (up to 6000 characters). The text is sent to the provider you chose; prompts and answers are never logged.
 
 ## Audit
 

@@ -69,6 +69,9 @@ class PromptBuilder
     /** @var ProductCollectionFactory */
     private ProductCollectionFactory $productCollections;
 
+    /** Native product attribute whose value is always part of the product facts. */
+    public const ORIGIN_ATTRIBUTE = 'country_of_manufacture';
+
     /**
      * @param ProductRepositoryInterface $products
      * @param CategoryRepositoryInterface $categories
@@ -116,7 +119,10 @@ class PromptBuilder
                 $out['attributes'] = OptionText::withStoreLocale($storeId, static function () use ($p, $storeId, $out): array {
                     $attributes = $out['attributes'];
                     foreach ($p->getAttributes() as $attribute) {
-                        if (!$attribute->getIsVisibleOnFront() || count($attributes) >= 13) {
+                        // Magento's own country_of_manufacture is a fact even when the shop does not show it, so a
+                        // draft can state the origin only when the data has it (never guessed from material or name).
+                        $origin = $attribute->getAttributeCode() === self::ORIGIN_ATTRIBUTE;
+                        if (!$origin && (!$attribute->getIsVisibleOnFront() || count($attributes) >= 13)) {
                             continue;
                         }
                         $value = trim(strip_tags(OptionText::text($attribute, $p, $storeId)));

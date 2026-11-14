@@ -3,6 +3,14 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.7.1] - 2026-11-14
+
+Requires SMCstylus Main Core 1.30.2 (unchanged).
+
+### Changed
+
+- AI prompts: Magento's native **Country of Manufacture** (`country_of_manufacture`) is always one of the product facts when the product has a value, even when the attribute is not shown on the storefront, so description instructions can state an origin only when the data has it.
+
 ## [1.7.0] - 2026-11-14
 
 Requires SMCstylus Main Core 1.30.2 (unchanged).
