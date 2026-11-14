@@ -3,6 +3,20 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.7.0] - 2026-11-14
+
+Requires SMCstylus Main Core 1.30.2 (unchanged).
+
+### Changed
+
+- Settings split into four sections of Stores > Configuration > SMCstylus: **SEO — General** (General, panel switches, Robots, Canonical, hreflang, Social, Site verification), **SEO — Schema & store** (Schema, Organization, Product schema, Unit price, Shipping, Returns, Trust block, Automatic 301, Image alt text, FAQ), **SEO — AI & templates** (AI, AI drafts, Fallback templates) and **SEO — Integrations & tools** (Audit content checks, 404 log, IndexNow, Search Console, Legacy cleanup). A tab bar at the top of each section, under the module's tab bar, switches between them (only the sections the role may open); SMCstylus Tools > SEO > Settings opens the first. Every setting keeps its stored path (`smc_seolite/<group>/<field>`): values, defaults, "Use Default/Website" and `config:set` are unchanged.
+- ACL: one resource per section under SEO > Settings. A data patch gives the four to every role that had Settings (Magento denies a restricted role any resource it has no rule for). The Search Console connection test needs SEO — Integrations & tools.
+- Help and About link to the first settings section the admin may open (none: no link); the "AI drafts are switched off" message names SEO — AI & templates. Uninstall also removes any row stored under the new section ids.
+
+### Fixed
+
+- Trust block "equals": `\,` is a literal comma inside one value (`Red\, white,Blue` = "Red, white" or "Blue"), and the whole text now counts as one value with `!` too, so `!Red, white` leaves out the label "Red, white" just as `Red, white` matches it.
+
 ## [1.6.0] - 2026-11-14
 
 Requires SMCstylus Main Core 1.30.2 (unchanged).

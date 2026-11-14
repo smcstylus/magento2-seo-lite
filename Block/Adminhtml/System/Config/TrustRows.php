@@ -77,7 +77,7 @@ class TrustRows extends AbstractFieldArray
 
     /**
      * The editor is wide: its cell spans the value, scope and hint columns, so the label column keeps its width (the
-     * rows are laid out as two-line cards by css/trust-rows.css). The inherit checkbox follows the editor inside that
+     * rows are laid out as two-line cards by css/settings.css). The inherit checkbox follows the editor inside that
      * cell; its toggle disables the fields of its previous sibling, the editor.
      *
      * @param AbstractElement $element

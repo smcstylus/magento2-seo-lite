@@ -56,7 +56,7 @@ class AiDrafts extends Action implements HttpPostActionInterface
     {
         $redirect = $this->resultRedirectFactory->create()->setPath('*/*/index');
         if (!$this->config->aiBulkOn()) {
-            $this->messageManager->addErrorMessage(__('AI drafts are switched off (Settings > AI drafts).'));
+            $this->messageManager->addErrorMessage(__('AI drafts are switched off (Settings > SEO — AI & templates > AI drafts).'));
             return $redirect;
         }
         try {

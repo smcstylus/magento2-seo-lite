@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace SMCstylus\SeoLite\Block\Adminhtml\About;
 
 use SMCstylus\MainCore\Block\Adminhtml\AbstractAbout;
+use SMCstylus\SeoLite\Block\Adminhtml\System\SettingsNav;
 
 class Index extends AbstractAbout
 {
@@ -25,9 +26,11 @@ class Index extends AbstractAbout
         return 'ri-search-eye-line';
     }
 
+    /** The first SEO settings section this admin may open; no link when none. */
     public function getConfigUrl(): ?string
     {
-        return $this->getUrl('adminhtml/system_config/edit', ['section' => 'smc_seolite']);
+        $section = SettingsNav::firstAllowedSection($this->_authorization);
+        return $section === null ? null : $this->getUrl('adminhtml/system_config/edit', ['section' => $section]);
     }
 
     public function getHelpUrl(): ?string

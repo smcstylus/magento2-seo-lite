@@ -157,7 +157,8 @@ class TrustBlock
     /**
      * Without $want: the attribute has a value (not empty, not 0 / No). With "a,b": its raw value, one of its
      * multiselect values or one of its option labels equals a or b (case-insensitive). With "!a,b": none of them equals
-     * a or b (an empty value passes). An unknown attribute never matches.
+     * a or b (an empty value passes). The whole text "a,b" counts as one more value both ways, so a label containing a
+     * comma matches without escaping; "\," is a literal comma inside one value. An unknown attribute never matches.
      *
      * @param Product $product
      * @param string $code
@@ -185,18 +186,28 @@ class TrustBlock
             $text = $product->getAttributeText($code);
             $values = array_merge($values, array_map('strval', is_array($text) ? $text : [$text]));
         }
-        // A comma list = any of them; the whole text also counts, so a single label containing a comma still matches.
-        $wanted = array_map('trim', explode(',', $not ? substr($want, 1) : $want));
-        if (!$not) {
-            $wanted[] = $want;
-        }
-        $wanted = array_map('mb_strtolower', array_filter($wanted, 'strlen'));
+        $wanted = array_map('mb_strtolower', self::wanted($not ? substr($want, 1) : $want));
         foreach ($values as $v) {
             if (in_array(mb_strtolower(trim($v)), $wanted, true)) {
                 return !$not;
             }
         }
         return $not;
+    }
+
+    /**
+     * The values of an "equals" list (without its "!"): split on commas, "\," kept as a literal comma, trimmed; then
+     * the whole text, so a single label containing a comma still matches.
+     *
+     * @param string $list
+     * @return list<string>
+     */
+    public static function wanted(string $list): array
+    {
+        $unescape = static fn (string $v): string => trim(str_replace('\\,', ',', $v));
+        $wanted = array_map($unescape, preg_split('/(?<!\\\\),/', $list));
+        $wanted[] = $unescape($list);
+        return array_values(array_unique(array_filter($wanted, 'strlen')));
     }
 
     /**

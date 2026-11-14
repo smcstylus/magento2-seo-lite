@@ -67,7 +67,7 @@ bin/magento cache:flush
 `composer require` also installs SMCstylus Main Core, which the module needs.
 
 **First run:** the module is off after installation (`Enable SeoLite` = No): nothing changes on the storefront and
-the theme keeps its canonical and hreflang. Turn it on in **Stores → Configuration → SMCstylus → SEO**.
+the theme keeps its canonical and hreflang. Turn it on in **Stores → Configuration → SMCstylus → SEO — General**.
 
 **Update:** `composer update smcstylus/module-seo-lite`, then `bin/magento setup:upgrade`, `setup:di:compile` and
 `setup:static-content:deploy` (production mode) and `cache:flush`. The admin scripts and templates change between
@@ -75,37 +75,49 @@ versions, so `setup:static-content:deploy` is needed in production mode at every
 
 ## Settings
 
-**Stores → Configuration → SMCstylus → SEO** (also **SMCstylus Tools → SEO → Settings**). Most settings are per store view.
+Four sections in **Stores → Configuration → SMCstylus**, with a tab bar at the top of each (under the module's own tab
+bar) to switch between them; **SMCstylus Tools → SEO → Settings** opens the first. Most settings are per store view.
+
+- **SEO — General**: General, Where the SMCstylus SEO panel is used, Robots, Canonical, hreflang, Social, Site verification.
+- **SEO — Schema & store**: Schema (JSON-LD), Organization, Product schema, Unit price, Shipping, Returns, Trust block,
+  Automatic 301 for products, Image alt text, FAQ.
+- **SEO — AI & templates**: AI, AI drafts, Fallback templates.
+- **SEO — Integrations & tools**: Audit: content checks, 404 log, IndexNow, Google Search Console, Legacy cleanup.
+
+Every setting keeps its stored path `smc_seolite/<group>/<field>` (1.7.0 only moved the fields between pages), so
+`bin/magento config:set smc_seolite/...`, `app/etc/config.php`/`env.php` locks and existing values are unchanged. Each
+section has its own ACL resource under **SEO → Settings** (System → Permissions → User Roles); at the update to 1.7.0
+every role that had **Settings** gets all four.
 
 <a href="media/readme/settings.png"><img src="media/readme/settings.png" alt="The SEO settings page: the General group with Enable SeoLite set to No by default, the switches for where the panel is used, and the other groups collapsed" width="760"></a>
 
-<sub>Stores → Configuration → SMCstylus → SEO: off by default, then one group per topic.</sub>
+<sub>Stores → Configuration → SMCstylus → SEO (before 1.7.0, one page): off by default, then one group per topic.</sub>
 
-| Group | What it does |
-| --- | --- |
-| General | Enable SeoLite (default No), title separator, title suffix, add the suffix when missing (only if the title stays within 60 characters). |
-| Where the SMCstylus SEO panel is used | One Yes/No (global) for products, categories, CMS pages, Blog posts, Blog categories, Blog tags and Blog topics. Defaults: Yes, except Blog tags and topics (No). The Blog switches show only when SMCstylus Blog is installed. |
-| Fallback templates | Title and description templates for products, categories, CMS pages and Blog posts, used only when the field is empty. Variables: `{name} {category} {price} {store} {brand} {short_description} {sep}`. |
-| Robots | Noindex for search results, for filtered navigation URLs (No by default: the canonical covers filters), for pagination beyond a page and for the 404 page (Yes by default); the default for products and categories. |
-| Canonical | "Keep the page number with extra parameters" (Yes by default: page 2 keeps `?p=2` when the URL also has tracking, unknown or sort/limit parameters; filters still point to the unfiltered page) and "Ignored parameters" (one per line, `utm_*` matches a prefix; never counted as filters). |
-| hreflang | On/off, x-default store view, language code override (for example `fr-BE`), disabled stores, "hreflang on paginated listings" (Yes by default: page N points to page N in every language; filtered pages get no hreflang) and "Match CMS pages by same identifier" (Yes by default; a manual group wins). |
-| Social | Default Open Graph image (1200 x 630 px recommended), Facebook App ID, X/Twitter account. |
-| Schema (JSON-LD) | Switches for Organization, WebSite, Product, BreadcrumbList, BlogPosting and FAQPage. A type that is off is not output and the theme's own schema of that type stays. |
-| Organization | Name, legal name, phone, e-mail, address, VAT ID, social profile URLs (`sameAs`) and the logo (at least 112 x 112 px, ideally square 512 x 512 px, PNG/JPG/WebP; a smaller logo is saved with a warning). Empty fields fall back to Store Information and the theme logo. |
-| Product schema | Brand attribute and fallback, item condition and an optional unit price (quantity per pack and unit code). |
-| Shipping, Returns | Rates, countries, free-shipping threshold and delivery times; return days, fees and method. Used by the Product offer and the Organization. Returns is off by default; switch it on after checking the values. |
-| Trust block | Enabled (No by default), position (next to Add to Cart by default, under the description, both) and the rows: on/off switch, icon, text with variables, optional note, optional attribute and category conditions, sort order. See [Trust block](#trust-block). |
-| Site verification | Google, Bing, Yandex and Pinterest verification tags; output only when "Enabled" is Yes (off by default). |
-| AI | Default provider, model and Thinking, and the agents. Per store view: product and category description instructions (empty = built-in prompt), images sent with product description drafts (0 by default, 1 = main image, 2 = main + next), image detail (Low by default; Auto, Low, High, Original), send images as (Embedded by default, or Link) and the public site URL for exports and image links (empty = the store view's base URL). |
-| AI drafts | Enable AI drafts (No by default), drafts per cron run (20), pause between calls (1000 ms) and maximum attempts (3). |
-| Audit: content checks | Flag products with short content and the minimum words of the description (50) and the short description (0 = not checked), flag categories with short content and the minimum words of their description (0 = only empty), flag duplicate content, flag images without their own label (No by default). |
-| 404 log | Enable the 404 log (No by default), maximum rows, how long rarely hit paths are kept, minimum hits to keep a path, and the paths to ignore (regular expressions). |
-| Automatic 301 for products | Redirect disabled products (at each visit, nothing saved), the target (deepest category or home page), and redirect deleted products (permanent URL rewrites). No by default. |
-| Image alt text | Gallery and listing switches (No by default) and their templates. Variables: the fallback ones plus `{n}` (image position) and `{attribute:CODE}`. |
-| FAQ | Enable FAQ (No by default), product questions, category questions, the category's questions on product pages, the general CMS block and the display mode on product pages (separate tab by default, or inside the general block: prepend or replace). |
-| IndexNow | Enable IndexNow per store view (No by default), the key (generated at the first save) and Generate a new key. |
-| Google Search Console | Enable per store view (No by default), the property (empty = the secure base URL), the opportunity CTR threshold and Test connection. |
-| Legacy cleanup | Read-only: the old SEO attributes removed at installation. |
+| Group | Section (SEO — …) | What it does |
+| --- | --- | --- |
+| General | General | Enable SeoLite (default No), title separator, title suffix, add the suffix when missing (only if the title stays within 60 characters). |
+| Where the SMCstylus SEO panel is used | General | One Yes/No (global) for products, categories, CMS pages, Blog posts, Blog categories, Blog tags and Blog topics. Defaults: Yes, except Blog tags and topics (No). The Blog switches show only when SMCstylus Blog is installed. |
+| Fallback templates | AI & templates | Title and description templates for products, categories, CMS pages and Blog posts, used only when the field is empty. Variables: `{name} {category} {price} {store} {brand} {short_description} {sep}`. |
+| Robots | General | Noindex for search results, for filtered navigation URLs (No by default: the canonical covers filters), for pagination beyond a page and for the 404 page (Yes by default); the default for products and categories. |
+| Canonical | General | "Keep the page number with extra parameters" (Yes by default: page 2 keeps `?p=2` when the URL also has tracking, unknown or sort/limit parameters; filters still point to the unfiltered page) and "Ignored parameters" (one per line, `utm_*` matches a prefix; never counted as filters). |
+| hreflang | General | On/off, x-default store view, language code override (for example `fr-BE`), disabled stores, "hreflang on paginated listings" (Yes by default: page N points to page N in every language; filtered pages get no hreflang) and "Match CMS pages by same identifier" (Yes by default; a manual group wins). |
+| Social | General | Default Open Graph image (1200 x 630 px recommended), Facebook App ID, X/Twitter account. |
+| Schema (JSON-LD) | Schema & store | Switches for Organization, WebSite, Product, BreadcrumbList, BlogPosting and FAQPage. A type that is off is not output and the theme's own schema of that type stays. |
+| Organization | Schema & store | Name, legal name, phone, e-mail, address, VAT ID, social profile URLs (`sameAs`) and the logo (at least 112 x 112 px, ideally square 512 x 512 px, PNG/JPG/WebP; a smaller logo is saved with a warning). Empty fields fall back to Store Information and the theme logo. |
+| Product schema | Schema & store | Brand attribute and fallback, item condition and an optional unit price (quantity per pack and unit code). |
+| Shipping, Returns | Schema & store | Rates, countries, free-shipping threshold and delivery times; return days, fees and method. Used by the Product offer and the Organization. Returns is off by default; switch it on after checking the values. |
+| Trust block | Schema & store | Enabled (No by default), position (next to Add to Cart by default, under the description, both) and the rows: on/off switch, icon, text with variables, optional note, optional attribute and category conditions, sort order. See [Trust block](#trust-block). |
+| Site verification | General | Google, Bing, Yandex and Pinterest verification tags; output only when "Enabled" is Yes (off by default). |
+| AI | AI & templates | Default provider, model and Thinking, and the agents. Per store view: product and category description instructions (empty = built-in prompt), images sent with product description drafts (0 by default, 1 = main image, 2 = main + next), image detail (Low by default; Auto, Low, High, Original), send images as (Embedded by default, or Link) and the public site URL for exports and image links (empty = the store view's base URL). |
+| AI drafts | AI & templates | Enable AI drafts (No by default), drafts per cron run (20), pause between calls (1000 ms) and maximum attempts (3). |
+| Audit: content checks | Integrations & tools | Flag products with short content and the minimum words of the description (50) and the short description (0 = not checked), flag categories with short content and the minimum words of their description (0 = only empty), flag duplicate content, flag images without their own label (No by default). |
+| 404 log | Integrations & tools | Enable the 404 log (No by default), maximum rows, how long rarely hit paths are kept, minimum hits to keep a path, and the paths to ignore (regular expressions). |
+| Automatic 301 for products | Schema & store | Redirect disabled products (at each visit, nothing saved), the target (deepest category or home page), and redirect deleted products (permanent URL rewrites). No by default. |
+| Image alt text | Schema & store | Gallery and listing switches (No by default) and their templates. Variables: the fallback ones plus `{n}` (image position) and `{attribute:CODE}`. |
+| FAQ | Schema & store | Enable FAQ (No by default), product questions, category questions, the category's questions on product pages, the general CMS block and the display mode on product pages (separate tab by default, or inside the general block: prepend or replace). |
+| IndexNow | Integrations & tools | Enable IndexNow per store view (No by default), the key (generated at the first save) and Generate a new key. |
+| Google Search Console | Integrations & tools | Enable per store view (No by default), the property (empty = the secure base URL), the opportunity CTR threshold and Test connection. |
+| Legacy cleanup | Integrations & tools | Read-only: the old SEO attributes removed at installation. |
 
 For every field the storefront value is: the panel value, then the native Magento value, then the fallback template,
 then Magento's default.
@@ -138,7 +150,7 @@ says so and links to the Main Core settings.
   OpenAI ChatGPT subscription, whose backend cannot turn reasoning off, Off sends the model's lowest reasoning level
   and Low the nearest level the model supports; Model default sends nothing. Other providers ignore it. Prefer a
   non-reasoning instruct model.
-- Agents (settings group AI) are sets of instructions with a tone and a maximum title and description length.
+- Agents (settings group AI, **SEO — AI & templates**) are sets of instructions with a tone and a maximum title and description length.
 <a href="media/readme/ai-card.png"><img src="media/readme/ai-card.png" alt="The AI card after Generate all: three suggestions each for the SEO title, meta description, focus keyphrase and Open Graph texts, with their length and an Apply button" width="900"></a>
 
 <sub>Generate all: three suggestions per field with their length; Apply fills the form, Save keeps it.</sub>
@@ -157,7 +169,7 @@ title, missing description, title over 60, description over 160, duplicate title
 missing in a language. The index is rebuilt completely with the **Rebuild** button and every night at 02:40 by cron
 (not at every save); there is no export or bulk edit.
 
-The settings group **Audit: content checks** adds: content too short (product description and short description under
+The settings group **Audit: content checks** (**SEO — Integrations & tools**) adds: content too short (product description and short description under
 a minimum number of words, category description under its own minimum), duplicate content (the same description on
 another item of the store view, compared only from the minimum length up; for categories from the larger of the
 category and product minimums, so shared standard sentences stay out) and images without their own label (off by default: Magento
@@ -167,7 +179,7 @@ problems by importance.
 
 ## AI drafts
 
-**SMCstylus Tools → SEO → AI drafts** (settings group **AI drafts**, off by default). In the Audit grid, **Generate
+**SMCstylus Tools → SEO → AI drafts** (settings group **AI drafts** in **SEO — AI & templates**, off by default). In the Audit grid, **Generate
 missing with AI (drafts)** queues a draft for each problem of the selected rows (SEO title, meta description,
 description, image alt text) and **Generate FAQ with AI (drafts)** queues questions and answers for products and
 categories. A cron job of its own group `smcstylus_seolite_ai` runs every minute and sends a few drafts at a time to
@@ -206,7 +218,7 @@ approved draft changes it for all of them.
 
 ## FAQ
 
-Settings group **FAQ** (off by default). The SMCstylus SEO panel of products and categories gets a **FAQ** group:
+Settings group **FAQ** (**SEO — Schema & store**; off by default). The SMCstylus SEO panel of products and categories gets a **FAQ** group:
 questions and answers in plain text, per store view, with "Use Default Value".
 
 - Product pages: the product's questions, then its category's (the same category as the breadcrumb, switch "Show the
@@ -238,7 +250,7 @@ questions and answers in plain text, per store view, with "Use Default Value".
 
 ## Trust block
 
-Settings group **Trust block** (store view scope, off by default; the storefront output also needs Enable SeoLite).
+Settings group **Trust block** (**SEO — Schema & store**; store view scope, off by default; the storefront output also needs Enable SeoLite).
 Each row is an icon from a built-in set (truck, return, factory, lock, phone, sample, tools, leaf, check mark; inline
 SVG, no icon font) and one line of text, written in the store view's language. The rows show as a list on product
 pages, right under the add to cart form (`after="product.info"` in `product.info.main`), at the end of the theme's
@@ -260,7 +272,9 @@ standard description block (`product.info.description`), or both.
   attribute has a value (not empty, not 0 / No); with a value = its raw value, one of its multiselect values or its
   option label equals that text (case-insensitive); a comma list (`3,4`) = any of them, also for a multiselect (the
   product has at least one of these values); with a leading `!` and a comma list (`!110,111`) = none of them
-  (a product without a value passes), e.g. to leave out an option that is not a delivery time; an unknown attribute
+  (a product without a value passes), e.g. to leave out an option that is not a delivery time. A value that itself
+  contains a comma: write the comma as `\,` (`Red\, white,Blue` = "Red, white" or "Blue"); the whole text also counts
+  as one value, with or without `!`, so `Red, white` alone still matches the label "Red, white". An unknown attribute
   never matches. "Only in category IDs" (comma
   separated) = the product is in one of them or in one of their subcategories (only categories active in the store
   view count). "Only with a linked product" (related, up-sell or cross-sell) "from attribute set" = the product has
@@ -282,14 +296,14 @@ standard description block (`product.info.description`), or both.
 
 ## 404 log and automatic 301
 
-**SMCstylus Tools → SEO → 404 log** (settings group **404 log**, off by default). Every storefront path that answers
+**SMCstylus Tools → SEO → 404 log** (settings group **404 log** in **SEO — Integrations & tools**, off by default). Every storefront path that answers
 "page not found" (GET, without the query string) is counted, with the first and last hit, the last referer and the
 entity it belonged to. Paths that bots probe (scripts, static and hidden files) are ignored by pattern, the log has a
 row cap, and a daily job deletes rarely hit paths. **Create 301** writes a permanent redirect to a path of the same
 store view, `/` or a full URL in **Marketing → URL Rewrites** (description "SMCstylus SEO 404 redirect"); a path that
 still belongs to a product, category or page is refused. **Ignore** and **Delete** keep the list short.
 
-Settings group **Automatic 301 for products** (off by default):
+Settings group **Automatic 301 for products** (**SEO — Schema & store**; off by default):
 
 - **Redirect disabled products:** decided at each visit, nothing is saved; the redirect goes to the product's deepest
   active category in the store view (or the home page) and is sent with `no-store`, so enabling the product again
@@ -300,7 +314,7 @@ Settings group **Automatic 301 for products** (off by default):
 
 ## Search Console
 
-**SMCstylus Tools → SEO → Search Console** (settings group **Google Search Console**, off by default). Every night at
+**SMCstylus Tools → SEO → Search Console** (settings group **Google Search Console** in **SEO — Integrations & tools**, off by default). Every night at
 02:10, before the audit, a job reads per property the clicks, impressions, CTR and average position of every page
 over the last 28 days (the data ends 3 days ago) and its top 10 search queries. The page lists them with an
 **Opportunities** filter (position 5 to 20 with a CTR under the threshold), the queries of each page, **Edit** and
@@ -314,7 +328,7 @@ previous token, for up to 55 minutes.
 
 ## IndexNow
 
-Settings group **IndexNow** (off by default, per store view; keep it off on test sites). Saving a product, category,
+Settings group **IndexNow** (**SEO — Integrations & tools**; off by default, per store view; keep it off on test sites). Saving a product, category,
 CMS page or Blog entity only queues its store-view URLs; a job every 10 minutes sends them to IndexNow (Bing, Yandex,
 Seznam, Naver and others; Google does not use IndexNow), one request per https host. The key is generated at the first
 save and its file is served at `https://<host>/<key>.txt` while the switch is on. A catalog import does not save
@@ -329,7 +343,7 @@ products one by one, so its changes are not queued; neither are deletes that pas
 - Pagination: page 2 and later keep `?p=N` in the canonical when the URL also has tracking or sort parameters, and
   hreflang points to the same page in every language. Filtered pages point to the unfiltered page and get no hreflang.
 - The "page not found" page gets `noindex, follow`.
-- Image alt text (settings group **Image alt text**, off by default): product images without their own label get an
+- Image alt text (settings group **Image alt text** in **SEO — Schema & store**, off by default): product images without their own label get an
   alt text from a template when the page is built; images with a label are never changed and nothing is saved. Pages
   already in the full page cache show it after the cache is cleaned.
 
@@ -338,7 +352,7 @@ products one by one, so its changes are not queued; neither are deletes that pas
 At installation a data patch removes, once and idempotently, the old SEO attributes `m_seo_canonical`,
 `seo_canonical_url`, `seo_canonical_store_id`, `seo_category`, `seo_meta_robots` (product) and `seo_page_header`
 (category), with their values, unless the module that owns them is still enabled. The result is shown in the Legacy
-cleanup settings group.
+cleanup settings group (**SEO — Integrations & tools**).
 
 ## Uninstall
 
@@ -375,7 +389,8 @@ created by the module stay in Marketing → URL Rewrites (description "SMCstylus
 
 - **SMCstylus Tools → SEO** — Audit, Search Console, AI drafts, 404 log, Settings, Help, About (the same pages as a tab
   bar at the top of each one)
-- **Stores → Configuration → SMCstylus → SEO**
+- **Stores → Configuration → SMCstylus → SEO — General**, **SEO — Schema & store**, **SEO — AI & templates**,
+  **SEO — Integrations & tools** (one tab bar across the four)
 
 ## Links
 

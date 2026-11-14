@@ -16,7 +16,15 @@
             <resource id="Magento_Backend::admin">
                 <resource id="SMCstylus_MainCore::root" title="SMCstylus Modules" sortOrder="800">
                     <resource id="SMCstylus_SeoLite::seo" title="SEO" sortOrder="400">
-                        <resource id="SMCstylus_SeoLite::settings" title="Settings" sortOrder="10"/>
+                        <!-- One resource per Stores > Configuration section, under "Settings". Magento denies a restricted
+                             role what it has no rule for: data patch GrantSettingsSections170 gives the four to every
+                             role that was allowed "Settings" before 1.7.0. -->
+                        <resource id="SMCstylus_SeoLite::settings" title="Settings" sortOrder="10">
+                            <resource id="SMCstylus_SeoLite::settings_general" title="SEO — General" sortOrder="10"/>
+                            <resource id="SMCstylus_SeoLite::settings_schema" title="SEO — Schema &amp; store" sortOrder="20"/>
+                            <resource id="SMCstylus_SeoLite::settings_ai" title="SEO — AI &amp; templates" sortOrder="30"/>
+                            <resource id="SMCstylus_SeoLite::settings_tools" title="SEO — Integrations &amp; tools" sortOrder="40"/>
+                        </resource>
                         <resource id="SMCstylus_SeoLite::audit" title="Audit" sortOrder="20"/>
                         <resource id="SMCstylus_SeoLite::search_console" title="Search Console" sortOrder="21"/>
                         <resource id="SMCstylus_SeoLite::ai_drafts" title="AI drafts" sortOrder="22"/>

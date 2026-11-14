@@ -26,7 +26,7 @@ use SMCstylus\SeoLite\Model\SearchConsole\Client;
  */
 class Test extends Action implements HttpPostActionInterface
 {
-    public const ADMIN_RESOURCE = 'SMCstylus_SeoLite::settings';
+    public const ADMIN_RESOURCE = 'SMCstylus_SeoLite::settings_tools';
 
     /**
      * @param Context $context

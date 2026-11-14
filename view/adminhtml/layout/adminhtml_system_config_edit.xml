@@ -1,8 +1,9 @@
 <?xml version="1.0"?>
 <!--
 /**
- * SMCstylus_SeoLite – Stores > Configuration: the module's tab bar (only on the smc_seolite section) and the trust
- * block rows editor stylesheet.
+ * SMCstylus_SeoLite – Stores > Configuration: on the four SEO sections, the module's tab bar and the sections' tab
+ * bar (Block\Adminhtml\System\SettingsNav renders nothing on other sections); stylesheet of both and of the trust
+ * block rows editor.
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -13,15 +14,15 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <head>
-        <!-- Trust block rows editor; every rule is scoped to that field's id. -->
-        <css src="SMCstylus_SeoLite::css/trust-rows.css"/>
+        <!-- Every rule is scoped to the nav's classes or to the trust rows field's id. -->
+        <css src="SMCstylus_SeoLite::css/settings.css"/>
     </head>
     <body>
         <referenceContainer name="page.main.actions">
-            <block class="SMCstylus\MainCore\Block\Adminhtml\ModuleNav" name="smc.module.nav.seolite" before="-">
+            <block class="SMCstylus\SeoLite\Block\Adminhtml\System\SettingsNav" name="smc.module.nav.seolite" before="-">
                 <arguments>
                     <argument name="menu_id" xsi:type="string">SMCstylus_SeoLite::section</argument>
-                    <argument name="section" xsi:type="string">smc_seolite</argument>
+                    <argument name="active" xsi:type="string">SMCstylus_SeoLite::settings</argument>
                 </arguments>
             </block>
         </referenceContainer>

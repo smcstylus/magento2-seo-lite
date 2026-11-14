@@ -1,0 +1,30 @@
+<?php
+/**
+ * SMCstylus_SeoLite – Stores > Configuration, SEO sections: the module's tab bar and the sections' tab bar (styles of
+ * the module tab bar from MainCore smcstylus-core.css, the second row in settings.css).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+
+/** @var \SMCstylus\SeoLite\Block\Adminhtml\System\SettingsNav $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$bars = array_filter([
+    'smc-module-nav' => [$block->getLabel(), $block->getTabs()],
+    'smc-module-nav smc-seolite-sections' => [(string)__('Settings'), $block->getSectionTabs()],
+], static fn (array $bar): bool => $bar[1] !== []);
+if (!$bars) {
+    return;
+}
+?>
+<div class="smc-seolite-settings-nav">
+    <?php foreach ($bars as $class => [$label, $tabs]): ?>
+        <nav class="<?= $escaper->escapeHtmlAttr($class) ?>" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
+            <?php foreach ($tabs as $tab): ?>
+                <a href="<?= $escaper->escapeUrl($tab['url']) ?>"<?= $tab['active'] ? ' class="active" aria-current="page"' : '' ?>><?= $escaper->escapeHtml($tab['label']) ?></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endforeach; ?>
+</div>

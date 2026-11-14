@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace SMCstylus\SeoLite\Block\Adminhtml\Help;
 
 use SMCstylus\MainCore\Block\Adminhtml\AbstractHelp;
+use SMCstylus\SeoLite\Block\Adminhtml\System\SettingsNav;
 
 class Index extends AbstractHelp
 {
@@ -25,9 +26,11 @@ class Index extends AbstractHelp
         return 'ri-search-eye-line';
     }
 
+    /** The first SEO settings section this admin may open; no link when none. */
     public function getConfigUrl(): ?string
     {
-        return $this->getUrl('adminhtml/system_config/edit', ['section' => 'smc_seolite']);
+        $section = SettingsNav::firstAllowedSection($this->_authorization);
+        return $section === null ? null : $this->getUrl('adminhtml/system_config/edit', ['section' => $section]);
     }
 
     public function getAboutUrl(): ?string
@@ -51,7 +54,7 @@ class Index extends AbstractHelp
                 'id' => 'settings',
                 'title' => (string)__('2. Settings'),
                 'blocks' => [
-                    ['type' => 'p', 'text' => (string)__('Stores > Configuration > SMCstylus > SEO, or SMCstylus Tools > SEO > Settings. Most settings can be changed per store view.')],
+                    ['type' => 'p', 'text' => (string)__('Stores > Configuration > SMCstylus, in four sections: SEO — General, SEO — Schema & store, SEO — AI & templates and SEO — Integrations & tools; a tab bar at the top of each switches between them. SMCstylus Tools > SEO > Settings opens the first. Most settings can be changed per store view.')],
                     ['type' => 'p', 'text' => (string)__('Changes to storefront output (tags, titles, canonical, hreflang) may need a page cache refresh: when Magento shows the cache-invalidated notice, refresh the cache in System > Cache Management.')],
                     ['type' => 'table', 'head' => [(string)__('Group'), (string)__('What it does')], 'rows' => [
                         [(string)__('General'), (string)__('Switches the storefront output on, sets the title separator and the title suffix, and whether the suffix is added when missing (only if the title stays within 60 characters).')],

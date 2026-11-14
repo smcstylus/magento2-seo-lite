@@ -33,8 +33,11 @@ class Uninstall implements UninstallInterface
         foreach ($tables as $table) {
             $db->dropTable($setup->getTable($table));
         }
-        // smc_seolite/* covers every setting, the IndexNow key included; the AI cron group may have its own rows
-        $db->delete($setup->getTable('core_config_data'), ['path LIKE ?' => 'smc\_seolite/%']);
+        // smc_seolite/* covers every setting, the IndexNow key included; the AI cron group may have its own rows. The
+        // 1.7.0 section ids never store anything, but a config save outside the admin area could leave such rows.
+        foreach (['smc\_seolite/%', 'smc\_seolite\_schema/%', 'smc\_seolite\_ai/%', 'smc\_seolite\_tools/%'] as $like) {
+            $db->delete($setup->getTable('core_config_data'), ['path LIKE ?' => $like]);
+        }
         $db->delete($setup->getTable('core_config_data'), ['path LIKE ?' => 'system/cron/smcstylus\_seolite\_ai/%']);
         $db->delete($setup->getTable('flag'), ['flag_code IN (?)' => ['smc_seolite_legacy_cleanup', 'smc_seolite_audit_last']]);
         $setup->endSetup();
