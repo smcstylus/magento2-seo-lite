@@ -1,6 +1,6 @@
 <?php
 /**
- * SMCstylus_SeoLite – Trust block list (icon + one line per row).
+ * SMCstylus_SeoLite – Trust block list (icon + one line per row), then the notes of the rows that have one.
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -13,6 +13,14 @@
 ?>
 <ul class="smc-seolite-trust smc-seolite-trust--<?= $escaper->escapeHtmlAttr((string)$block->getData('where')) ?>" role="list">
     <?php foreach ($block->getData('rows') as $row): ?>
-        <li class="smc-seolite-trust-item"><?= /* @noEscape */ $block->iconSvg($row['icon']) ?><span><?= $escaper->escapeHtml($row['text']) ?></span></li>
+        <li class="smc-seolite-trust-item"><?= /* @noEscape */ $block->iconSvg($row['icon']) ?><span><?= $escaper->escapeHtml($row['text'] . $row['marker']) ?></span></li>
     <?php endforeach; ?>
 </ul>
+<?php $notes = array_filter($block->getData('rows'), static fn (array $row): bool => $row['note'] !== ''); ?>
+<?php if ($notes): ?>
+<div class="smc-seolite-trust-notes smc-seolite-trust-notes--<?= $escaper->escapeHtmlAttr((string)$block->getData('where')) ?>">
+    <?php foreach ($notes as $row): ?>
+        <p><?= $escaper->escapeHtml($row['marker'] . ' ' . $row['note']) ?></p>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>

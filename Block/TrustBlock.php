@@ -111,7 +111,7 @@ class TrustBlock extends Template implements IdentityInterface
     }
 
     /**
-     * @return array{position:string,rows:list<array{icon:string,text:string}>}
+     * @return array{position:string,rows:list<array{icon:string,text:string,marker:string,note:string}>}
      */
     private function result(): array
     {

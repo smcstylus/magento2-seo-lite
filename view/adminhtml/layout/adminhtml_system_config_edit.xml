@@ -1,7 +1,8 @@
 <?xml version="1.0"?>
 <!--
 /**
- * SMCstylus_SeoLite – Stores > Configuration: the module's tab bar, only on the smc_seolite section.
+ * SMCstylus_SeoLite – Stores > Configuration: the module's tab bar (only on the smc_seolite section) and the trust
+ * block rows editor stylesheet.
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -11,6 +12,10 @@
 -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <!-- Trust block rows editor; every rule is scoped to that field's id. -->
+        <css src="SMCstylus_SeoLite::css/trust-rows.css"/>
+    </head>
     <body>
         <referenceContainer name="page.main.actions">
             <block class="SMCstylus\MainCore\Block\Adminhtml\ModuleNav" name="smc.module.nav.seolite" before="-">

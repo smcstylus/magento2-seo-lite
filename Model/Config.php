@@ -239,11 +239,11 @@ class Config
     }
 
     /**
-     * Trust block of product pages: off unless both the module and the group switch are on. Rows without text are
-     * dropped; the rest come sorted by their sort order (then as entered).
+     * Trust block of product pages: off unless both the module and the group switch are on. Rows without text or
+     * switched off are dropped; the rest come sorted by their sort order (then as entered).
      *
      * @param int|null $store
-     * @return array{enabled:bool,position:string addtocart|description|both,rows:list<array{icon:string,text:string,attribute:string,attribute_value:string,categories:list<int>,link_type:string,link_set:int}>}
+     * @return array{enabled:bool,position:string addtocart|description|both,rows:list<array{icon:string,text:string,note:string,attribute:string,attribute_value:string,categories:list<int>,link_type:string,link_set:int}>}
      */
     public function trustBlock(?int $store = null): array
     {
@@ -257,7 +257,8 @@ class Config
         foreach (is_array($raw) ? array_values($raw) : [] as $i => $row) {
             // Hand-edited or foreign values: anything that is not a scalar counts as empty.
             $get = static fn (string $k): string => is_array($row) && is_scalar($row[$k] ?? null) ? trim((string)$row[$k]) : '';
-            if ($get('text') === '') {
+            // Switched-off rows stay saved but never show; rows saved before the switch existed count as on.
+            if ($get('text') === '' || $get('enabled') === '0') {
                 continue;
             }
             $icon = $get('icon');
@@ -265,6 +266,7 @@ class Config
             $rows[] = [
                 'icon' => isset(Source\TrustIcon::SVG[$icon]) ? $icon : 'check',
                 'text' => $get('text'),
+                'note' => $get('note'),
                 'attribute' => $get('attribute'),
                 'attribute_value' => $get('attribute_value'),
                 'categories' => array_values(array_unique(array_map('intval', preg_grep('/^\d+$/', array_map('trim', explode(',', $get('categories')))) ?: []))),

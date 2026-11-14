@@ -94,7 +94,7 @@ versions, so `setup:static-content:deploy` is needed in production mode at every
 | Organization | Name, legal name, phone, e-mail, address, VAT ID, social profile URLs (`sameAs`) and the logo (at least 112 x 112 px, ideally square 512 x 512 px, PNG/JPG/WebP; a smaller logo is saved with a warning). Empty fields fall back to Store Information and the theme logo. |
 | Product schema | Brand attribute and fallback, item condition and an optional unit price (quantity per pack and unit code). |
 | Shipping, Returns | Rates, countries, free-shipping threshold and delivery times; return days, fees and method. Used by the Product offer and the Organization. Returns is off by default; switch it on after checking the values. |
-| Trust block | Enabled (No by default), position (next to Add to Cart by default, under the description, both) and the rows: icon, text with variables, optional attribute and category conditions, sort order. See [Trust block](#trust-block). |
+| Trust block | Enabled (No by default), position (next to Add to Cart by default, under the description, both) and the rows: on/off switch, icon, text with variables, optional note, optional attribute and category conditions, sort order. See [Trust block](#trust-block). |
 | Site verification | Google, Bing, Yandex and Pinterest verification tags; output only when "Enabled" is Yes (off by default). |
 | AI | Default provider, model and Thinking, and the agents. Per store view: product and category description instructions (empty = built-in prompt), images sent with product description drafts (0 by default, 1 = main image, 2 = main + next), image detail (Low by default; Auto, Low, High, Original), send images as (Embedded by default, or Link) and the public site URL for exports and image links (empty = the store view's base URL). |
 | AI drafts | Enable AI drafts (No by default), drafts per cron run (20), pause between calls (1000 ms) and maximum attempts (3). |
@@ -258,13 +258,19 @@ standard description block (`product.info.description`), or both.
   `transitTime`, which always comes from the Shipping group.
 - **Conditions** (optional; all that are set must match): "Only if attribute (code)" with "equals" empty = the
   attribute has a value (not empty, not 0 / No); with a value = its raw value, one of its multiselect values or its
-  option label equals that text (case-insensitive); with a leading `!` and a comma list (`!110,111`) = none of them
+  option label equals that text (case-insensitive); a comma list (`3,4`) = any of them, also for a multiselect (the
+  product has at least one of these values); with a leading `!` and a comma list (`!110,111`) = none of them
   (a product without a value passes), e.g. to leave out an option that is not a delivery time; an unknown attribute
   never matches. "Only in category IDs" (comma
   separated) = the product is in one of them or in one of their subcategories (only categories active in the store
   view count). "Only with a linked product" (related, up-sell or cross-sell) "from attribute set" = the product has
   such a link to a product of that attribute set (for example an up-sell to a sample product) that is enabled in the
   store view, assigned to its website and in stock; one query per product page.
+- **Enabled** (Yes / No, per row): No keeps the row saved but never shows it, so it can be switched back on later. Rows
+  saved before this column existed count as enabled.
+- **Note (optional)**: a footnote for the row, in small text under the list. The row text gets a marker (`*`, `**`, …
+  in the order of the shown rows that have a note) and the note starts with the same marker. Same variables as the
+  text; a note whose variable has no value is left out (the row still shows); a hidden row hides its note too.
 - Rows are sorted by their sort order, then as entered.
 - The output is the same for every visitor (settings and product data only, tagged with the product), so product pages
   stay in the full page cache; refresh the page cache after changing the settings. Products assigned to a category

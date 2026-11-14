@@ -71,11 +71,12 @@ class TrustBlock
 
     /**
      * The rows shown for $product: those whose conditions match and whose variables all have a value, filled in.
-     * No rows when the block or the module is off.
+     * A row with a note gets a marker (*, **, ... in the order of the shown rows that have one). No rows when the
+     * block or the module is off.
      *
      * @param Product $product
      * @param int $storeId
-     * @return array{position:string,rows:list<array{icon:string,text:string}>}
+     * @return array{position:string,rows:list<array{icon:string,text:string,marker:string,note:string}>}
      */
     public function forProduct(Product $product, int $storeId): array
     {
@@ -85,6 +86,7 @@ class TrustBlock
             return $out;
         }
         $vars = $trail = null;
+        $notes = 0;
         foreach ($cfg['rows'] as $row) {
             if (($row['attribute'] !== '' && !$this->attributeMatches($product, $row['attribute'], $row['attribute_value']))
                 || ($row['categories'] !== [] && array_intersect($row['categories'], $trail ??= $this->categoryTrail($product, $storeId)) === [])
@@ -92,14 +94,17 @@ class TrustBlock
                 continue;
             }
             $vars ??= $this->variables($storeId);
-            preg_match_all(self::ATTRIBUTE_VAR, $row['text'], $m);
+            preg_match_all(self::ATTRIBUTE_VAR, $row['text'] . ' ' . $row['note'], $m);
             foreach ($m[1] as $code) {
                 $vars['attribute:' . $code] ??= $this->attributeText($product, $code, $storeId);
             }
             $text = self::fill($row['text'], $vars);
-            if ($text !== null) {
-                $out['rows'][] = ['icon' => $row['icon'], 'text' => $text];
+            if ($text === null) {
+                continue;
             }
+            // A note whose variables have no value is left out; the row still shows.
+            $note = $row['note'] === '' ? '' : (string)self::fill($row['note'], $vars);
+            $out['rows'][] = ['icon' => $row['icon'], 'text' => $text, 'marker' => $note === '' ? '' : str_repeat('*', ++$notes), 'note' => $note];
         }
         return $out;
     }
@@ -150,9 +155,9 @@ class TrustBlock
     }
 
     /**
-     * Without $want: the attribute has a value (not empty, not 0 / No). With $want: its raw value, one of its
-     * multiselect values or its option label equals $want (case-insensitive). With "!a,b": none of them equals a or b
-     * (an empty value passes). An unknown attribute never matches.
+     * Without $want: the attribute has a value (not empty, not 0 / No). With "a,b": its raw value, one of its
+     * multiselect values or one of its option labels equals a or b (case-insensitive). With "!a,b": none of them equals
+     * a or b (an empty value passes). An unknown attribute never matches.
      *
      * @param Product $product
      * @param string $code
@@ -180,7 +185,11 @@ class TrustBlock
             $text = $product->getAttributeText($code);
             $values = array_merge($values, array_map('strval', is_array($text) ? $text : [$text]));
         }
-        $wanted = $not ? array_map('trim', explode(',', substr($want, 1))) : [$want];
+        // A comma list = any of them; the whole text also counts, so a single label containing a comma still matches.
+        $wanted = array_map('trim', explode(',', $not ? substr($want, 1) : $want));
+        if (!$not) {
+            $wanted[] = $want;
+        }
         $wanted = array_map('mb_strtolower', array_filter($wanted, 'strlen'));
         foreach ($values as $v) {
             if (in_array(mb_strtolower(trim($v)), $wanted, true)) {

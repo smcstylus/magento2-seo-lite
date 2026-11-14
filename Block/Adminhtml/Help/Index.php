@@ -111,7 +111,7 @@ class Index extends AbstractHelp
                         (string)__('Pagination: page 2 and later keep ?p=N in the canonical when the URL also has tracking or sort parameters, and hreflang points to the same page in every language. Filtered pages point to the unfiltered page and get no hreflang.'),
                         (string)__('The "page not found" page gets noindex, follow.'),
                         (string)__('Image alt text: product images without their own label get an alt text from a template when the page is built; nothing is saved. Pages already in the full page cache show it after the cache is cleaned.'),
-                        (string)__('Trust block: the rows of the Trust block settings as a list with icons, right under the add to cart form and/or at the end of the description. {free_over}, {transit_min} and the other variables take the same values as the shipping and return policy of the Product schema, so the page and Google say the same thing; a row whose variable has no value (for example no free-shipping threshold, or Returns off) is not shown.'),
+                        (string)__('Trust block: the rows of the Trust block settings as a list with icons, right under the add to cart form and/or at the end of the description. {free_over}, {transit_min} and the other variables take the same values as the shipping and return policy of the Product schema, so the page and Google say the same thing; a row whose variable has no value (for example no free-shipping threshold, or Returns off) is not shown. Rows can be switched off one by one; a row\'s note shows in small text under the list, marked *, **.'),
                     ]],
                 ],
             ],

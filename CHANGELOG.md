@@ -3,6 +3,20 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.6.0] - 2026-11-14
+
+Requires SMCstylus Main Core 1.30.2 (unchanged).
+
+### Added
+
+- Trust block rows: an **Enabled** switch per row (No = saved but not shown; rows saved before count as enabled).
+- Trust block rows: an optional **Note** per row, shown in small text under the list; the row text gets a marker (`*`, `**`, … in the order of the shown rows with a note). Same variables as the text; left out when one of them has no value; hidden with its row.
+- Trust block: "equals" with a comma list (`3,4`) = the attribute has any of these values or labels; works for multiselect attributes (a row for products made of either material). A single value that itself contains a comma still matches as a whole.
+
+### Fixed
+
+- Trust block rows editor (Stores > Configuration): the wide table squeezed the label column (labels one letter per line) and ran past the right edge. The editor now spans the value, scope and hint columns and shows each row as a two-line card (Enabled, Icon, Text, Note, Sort order / the conditions and delete); nothing scrolls at 1280–1920 px. The "Use Website" checkbox sits under the editor.
+
 ## [1.5.1] - 2026-11-14
 
 ### Added
