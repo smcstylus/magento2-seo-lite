@@ -401,6 +401,34 @@
                     <backend_model>Magento\Config\Model\Config\Backend\Serialized\ArraySerialized</backend_model>
                     <comment><![CDATA[The AI language is always the store view locale. Each agent is a set of instructions the panel can use.]]></comment>
                 </field>
+                <field id="description_product" translate="label comment" type="textarea" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Product description instructions</label>
+                    <comment><![CDATA[Used by AI description drafts of products in this store view: structure, sections, bullets, tone, closing call to action, and any shop-wide statement (delivery, origin) the text may contain. Write it in the store view's language. Product facts (dimensions, quantities, coverage, material) always come from the product's attributes and text; the model is told never to invent a figure. Empty: the built-in prompt.]]></comment>
+                </field>
+                <field id="description_category" translate="label comment" type="textarea" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Category description instructions</label>
+                    <comment><![CDATA[The same for AI description drafts of categories. The prompt lists a few of the category's products as facts to draw from. Empty: the built-in prompt.]]></comment>
+                </field>
+                <field id="description_images" translate="label comment" type="select" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Images sent with product description drafts</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\DescriptionImages</source_model>
+                    <comment><![CDATA[Enabled gallery images of the store view, in gallery order, as a downscaled JPEG (longest side 1024 px). The model uses them for the look only (colour, texture, shape). Each image adds input tokens; a model or provider that cannot see images gets the text-only prompt.]]></comment>
+                </field>
+                <field id="image_detail" translate="label comment" type="select" sortOrder="65" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Image detail</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\ImageDetail</source_model>
+                    <comment><![CDATA[For the images of description and image alt text drafts. Low costs the fewest input tokens and is enough for colour and texture; High and Original cost more (images are sent at most 1024 px on the longest side). Passed to Main Core's AI connectors, which send it where the provider supports it; other providers ignore it.]]></comment>
+                </field>
+                <field id="image_mode" translate="label comment" type="select" sortOrder="67" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Send images as</label>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\ImageMode</source_model>
+                    <comment><![CDATA[Embedded: the image itself goes with the request (downscaled JPEG). Link: its public address, built with "Public site URL for exports" (the provider downloads it, so it must be reachable from the internet). When the provider drops or refuses the link, the same draft is asked again with the image embedded.]]></comment>
+                </field>
+                <field id="export_base_url" translate="label comment" type="text" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Public site URL for exports</label>
+                    <validate>validate-url</validate>
+                    <comment><![CDATA[Base of the image and page links in "Export descriptions for ChatGPT" (Audit grid), e.g. https://www.example.com/. A chat assistant can only open public links: on a test copy of the shop, enter the live site's address. Empty: this store view's secure base URL.]]></comment>
+                </field>
             </group>
             <group id="ai_bulk" translate="label comment" sortOrder="91" showInDefault="1">
                 <label>AI drafts</label>

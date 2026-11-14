@@ -47,7 +47,7 @@
 
 - Magento Open Source / Adobe Commerce 2.4.6 or later (tested up to 2.4.6-p15)
 - PHP 8.1 – 8.2
-- [SMCstylus_MainCore](https://github.com/smcstylus/magento2-main-core) 1.29.2 or later
+- [SMCstylus_MainCore](https://github.com/smcstylus/magento2-main-core) 1.30.2 or later
 - Optional: SMCstylus Blog, for the Blog panels, translations, BlogPosting and audit rows
 
 ## Install
@@ -94,7 +94,7 @@ versions, so `setup:static-content:deploy` is needed in production mode at every
 | Product schema | Brand attribute and fallback, item condition and an optional unit price (quantity per pack and unit code). |
 | Shipping, Returns | Rates, countries, free-shipping threshold and delivery times; return days, fees and method. Used by the Product offer and the Organization. Returns is off by default; switch it on after checking the values. |
 | Site verification | Google, Bing, Yandex and Pinterest verification tags; output only when "Enabled" is Yes (off by default). |
-| AI | Default provider, model and Thinking, and the agents. |
+| AI | Default provider, model and Thinking, and the agents. Per store view: product and category description instructions (empty = built-in prompt), images sent with product description drafts (0 by default, 1 = main image, 2 = main + next), image detail (Low by default; Auto, Low, High, Original), send images as (Embedded by default, or Link) and the public site URL for exports and image links (empty = the store view's base URL). |
 | AI drafts | Enable AI drafts (No by default), drafts per cron run (20), pause between calls (1000 ms) and maximum attempts (3). |
 | Audit: content checks | Flag products with short content and the minimum words of the description (50) and the short description (0 = not checked), flag categories with short content and the minimum words of their description (0 = only empty), flag duplicate content, flag images without their own label (No by default). |
 | 404 log | Enable the 404 log (No by default), maximum rows, how long rarely hit paths are kept, minimum hits to keep a path, and the paths to ignore (regular expressions). |
@@ -178,6 +178,26 @@ The AI drafts grid filters by status, item, field and store view; the text can b
 writes the value on the item in its store view, **Reject**, **Generate again** and **Delete** do what they say.
 Nothing is written to a product, category or page before an admin approves it, and only users who may edit the item
 can approve its drafts. Description drafts are simple HTML: other tags and all attributes are removed.
+
+**Description instructions.** "Product description instructions" and "Category description instructions" (AI group,
+store view scope) are free text the model follows for the structure, sections, tone and closing call to action of
+description drafts, written in the store view's language. Facts and figures (dimensions, pieces per box, coverage,
+material) always come from the item's attributes and text in the prompt's data; the prompt tells the model never to
+invent or convert a figure, and to state delivery, price, origin or guarantees only as written in the instructions.
+Headings come out as `<p><strong>`. Empty instructions keep the built-in prompt. With "Images sent with product
+description drafts" at 1 or 2, the first readable enabled gallery images go with the request (embedded as a
+downscaled JPEG, or as public links on the "Public site URL for exports"; a link the provider drops or refuses is
+sent again embedded), for the look of the product only.
+
+**Manual path (ChatGPT in the browser).** Filter the Audit grid by one store view, select products or categories and
+choose **Export descriptions for ChatGPT**: a Markdown file with the store view's instructions, the facts rules, one
+`<data id="product:123:1">` block per item (name, SKU, categories, attributes in the store view's language, current
+text, page URL and image links) and the required answer: a JSON array `[{"id":"product:123:1","description":"<p>…</p>"}]`.
+Paste the file into ChatGPT, then its answer in **AI drafts → Import ChatGPT answer** (or upload it). Code fences and
+text around the JSON are ignored; each item is checked (id, store view, item exists, the admin may edit it), cleaned like
+a generated draft and stored as a ready draft with the provider `manual`. An item whose description draft was already
+approved or rejected is skipped (with the reason) unless "Replace approved and rejected drafts" is ticked. Nothing is
+applied before approval. One export or import takes at most 500 items; paste the answer or upload its file, not both.
 
 CMS pages and Blog entries keep one title and description for all the store views they are assigned to, so an
 approved draft changes it for all of them.

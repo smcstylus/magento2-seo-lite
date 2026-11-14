@@ -165,7 +165,7 @@ class AiDrafts
         $this->queue->update([$id], ['attempts' => $attempts], ['queued']);
         try {
             $draft = $this->suggestions->draft($row, $images);
-            if ($row['field'] === 'image_alt' && !empty($draft['image_sent']) && !$draft['vision']) {
+            if (!empty($draft['image_sent']) && !$draft['vision']) {
                 // An image was sent and not looked at: no point sending more in this run (none attached says nothing).
                 $images = false;
             }

@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * SMCstylus_SeoLite – Import of a chat assistant's answer (AI drafts).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="smcseolite_nav"/>
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="smcstylus_seolite_draft_import" template="SMCstylus_SeoLite::draft/import.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

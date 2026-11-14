@@ -1,0 +1,39 @@
+<?php
+/**
+ * SMCstylus_SeoLite – Import of a chat assistant's answer (AI drafts).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<form action="<?= $escaper->escapeUrl($block->getUrl('*/*/importPost')) ?>" method="post" enctype="multipart/form-data" class="admin__fieldset">
+    <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+    <p><?= $escaper->escapeHtml(__('1. In SEO > Audit, filter by one store view, select products or categories and choose "Export descriptions for ChatGPT". 2. Paste the downloaded text into ChatGPT (or another assistant). 3. Paste its answer here, or choose the file that holds it. The descriptions become drafts ready for review; nothing is saved on a product or category before you approve it in AI drafts.')) ?></p>
+    <div class="admin__field">
+        <label class="admin__field-label" for="smc-seolite-answer"><span><?= $escaper->escapeHtml(__('Answer')) ?></span></label>
+        <div class="admin__field-control">
+            <textarea id="smc-seolite-answer" name="answer" rows="18" class="admin__control-textarea" style="width:100%;font-family:monospace"
+                      placeholder='[{"id":"product:123:1","description":"&lt;p&gt;...&lt;/p&gt;"}]'></textarea>
+        </div>
+    </div>
+    <div class="admin__field">
+        <label class="admin__field-label" for="smc-seolite-answer-file"><span><?= $escaper->escapeHtml(__('Or a file (.json, .txt, .md)')) ?></span></label>
+        <div class="admin__field-control">
+            <input id="smc-seolite-answer-file" type="file" name="answer_file" accept=".json,.txt,.md,text/plain,application/json"/>
+        </div>
+    </div>
+    <div class="admin__field admin__field-option">
+        <input id="smc-seolite-overwrite" type="checkbox" name="overwrite" value="1" class="admin__control-checkbox"/>
+        <label class="admin__field-label" for="smc-seolite-overwrite"><?= $escaper->escapeHtml(__('Replace approved and rejected drafts')) ?></label>
+        <div class="admin__field-note"><?= $escaper->escapeHtml(__('Off: an item whose description draft was already approved or rejected is skipped. Drafts waiting for review are always replaced.')) ?></div>
+    </div>
+    <div class="admin__field">
+        <button type="submit" class="action-primary"><span><?= $escaper->escapeHtml(__('Import as drafts')) ?></span></button>
+        <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>"><?= $escaper->escapeHtml(__('Back to AI drafts')) ?></a>
+    </div>
+</form>

@@ -84,6 +84,13 @@
                     </confirm>
                 </settings>
             </action>
+            <action name="export_manual">
+                <settings>
+                    <type>export_manual</type>
+                    <label translate="true">Export descriptions for ChatGPT</label>
+                    <url path="smcseolite/audit/exportManual"/>
+                </settings>
+            </action>
         </massaction>
         <paging name="listing_paging"/>
     </listingToolbar>

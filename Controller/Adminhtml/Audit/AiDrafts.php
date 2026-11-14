@@ -33,7 +33,7 @@ class AiDrafts extends Action implements HttpPostActionInterface
     /**
      * @param Context $context
      * @param Filter $filter
-     * @param SearchResult $collection the audit grid collection (etc/adminhtml/di.xml)
+     * @param SearchResult $collection the audit grid collection (etc/di.xml)
      * @param DraftQueue $queue
      * @param Config $config
      * @param ResourceConnection $resource

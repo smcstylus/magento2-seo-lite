@@ -257,7 +257,9 @@ class Suggestions
         }
         $in = ['type' => $type, 'field' => $field, 'agent' => $agent, 'context' => $context, 'locale' => $locale,
             'language' => $this->language($locale, 'en')];
-        $uri = null;
+        $sid = (int)$store->getId();
+        $uris = [];
+        $files = [];
         if ($field === 'image_alt') {
             $all = $this->images->images($id, (int)$row['store_id']);
             $n = array_search((int)$row['target_id'], array_column($all, 'value_id'), true);
@@ -265,19 +267,51 @@ class Suggestions
                 throw new AiException('not_found', __('The image is no longer in the gallery.'));
             }
             $uri = $images ? $this->images->dataUri($all[$n]['file']) : null;
-            $in['image'] = ['n' => $n + 1, 'total' => count($all), 'attached' => $uri !== null];
+            if ($uri !== null) {
+                $uris[] = $uri;
+                $files[] = $all[$n]['file'];
+            }
+            $in['image'] = ['n' => $n + 1, 'total' => count($all), 'attached' => $uris !== []];
+        }
+        if ($field === 'description') {
+            $in['template'] = $this->config->aiDescriptionTemplate($type, $sid);
+            $want = $type === 'product' && $images ? $this->config->aiDescriptionImages($sid) : 0;
+            // The first readable enabled images in gallery order (the main image first).
+            foreach ($want ? $this->images->images($id, $sid) : [] as $image) {
+                if (count($uris) >= $want) {
+                    break;
+                }
+                $uri = $this->images->dataUri($image['file']);
+                if ($uri !== null) {
+                    $uris[] = $uri;
+                    $files[] = $image['file'];
+                }
+            }
+            $in['images'] = count($uris);
         }
         $meta = ['meta_title' => 'title', 'meta_description' => 'description'][$field] ?? null;
         $prompt = $meta !== null
             ? $this->prompts->prompt($in + ['action' => $meta, 'name' => '', 'current' => array_fill_keys(self::CURRENT, '')])
             : $this->prompts->draft($in);
         $options = ['temperature' => 0.7, 'reasoning' => $this->config->aiReasoning(),
-            'max_tokens' => ['faq' => 2000, 'description' => 1500, 'image_alt' => 400][$field] ?? 1000];
-        $result = $this->ai->generate(self::CALLER, $prompt, $provider, $model ?: null, $options + ($uri !== null ? ['images' => [$uri]] : []));
+            'max_tokens' => ['faq' => 2000, 'description' => ($in['template'] ?? '') !== '' ? 3000 : 1500, 'image_alt' => 400][$field] ?? 1000];
+        $withImages = static fn (array $list): array => $list ? ['images' => $list] : [];
+        $detail = $uris ? ['image_detail' => $this->config->aiImageDetail($sid)] : [];
+        $links = $uris && $this->config->aiImageMode($sid) === 'link'
+            ? array_map(fn ($f) => $this->images->publicUrl($f, $sid, $this->config->aiExportBaseUrl($sid)), $files) : [];
+        // Links: Main Core sends the embedded copies itself when the provider refuses the URLs (HTTP 4xx).
+        $result = $this->ai->generate(self::CALLER, $prompt, $provider, $model ?: null, $options + $detail
+            + ($links ? ['images' => $links, 'image_fallback' => $uris] : $withImages($uris)));
         $vision = (bool)($result['vision'] ?? false);
-        if ($uri !== null && !$vision) {
-            // The provider or model did not look at the image: ask again without pretending it is attached.
+        if ($links && !$vision) {
+            // The links were dropped without an error (vision false): the same images embedded.
+            $result = $this->ai->generate(self::CALLER, $prompt, $provider, $model ?: null, $options + $detail + $withImages($uris));
+            $vision = (bool)($result['vision'] ?? false);
+        }
+        if ($uris && !$vision) {
+            // The provider or model did not look at the images: ask again without pretending they are attached.
             $in['image']['attached'] = false;
+            $in['images'] = 0;
             $result = $this->ai->generate(self::CALLER, $this->prompts->draft($in), $provider, $model ?: null, $options);
         }
         $raw = (string)($result['text'] ?? '');
@@ -292,7 +326,7 @@ class Suggestions
             throw new AiException('bad_response', __('The model did not return usable suggestions. Try again or pick another model.'));
         }
         return ['value' => $value, 'name' => $context['name'], 'provider' => $provider, 'model' => $model,
-            'agent' => (string)$agent['name'], 'vision' => $vision, 'image_sent' => $uri !== null];
+            'agent' => (string)$agent['name'], 'vision' => $vision, 'image_sent' => $uris !== []];
     }
 
     /**
@@ -328,7 +362,7 @@ class Suggestions
      * @param int $storeId
      * @return array PromptBuilder::context(), plus products / generic_faq for the fields that use them
      */
-    private function draftContext(string $type, int $id, string $field, int $storeId): array
+    public function draftContext(string $type, int $id, string $field, int $storeId): array
     {
         return $this->inStoreView($storeId, function () use ($type, $id, $field, $storeId): array {
             $context = $this->prompts->context($type, $id, $storeId);
@@ -454,7 +488,7 @@ class Suggestions
      * @param int|string $storeId
      * @return string e.g. ro_RO
      */
-    private function locale($storeId): string
+    public function locale($storeId): string
     {
         return (string)($this->scopeConfig->getValue('general/locale/code', ScopeInterface::SCOPE_STORE, $storeId) ?: 'en_US');
     }
@@ -464,7 +498,7 @@ class Suggestions
      * @param string|null $in language to name it in; null = its own
      * @return string
      */
-    private function language(string $locale, ?string $in = null): string
+    public function language(string $locale, ?string $in = null): string
     {
         $name = class_exists(\Locale::class) ? \Locale::getDisplayLanguage($locale, $in ?? $locale) : '';
         return $name !== '' ? mb_strtoupper(mb_substr($name, 0, 1)) . mb_substr($name, 1) : $locale;

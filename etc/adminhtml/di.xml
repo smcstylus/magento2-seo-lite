@@ -62,15 +62,4 @@
             <argument name="kind" xsi:type="string">opportunity</argument>
         </arguments>
     </virtualType>
-    <virtualType name="SMCstylus\SeoLite\Ui\DataProvider\AuditSearchResult" type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
-        <arguments>
-            <argument name="mainTable" xsi:type="string">smcstylus_seolite_audit</argument>
-            <argument name="resourceModel" xsi:type="string">SMCstylus\SeoLite\Model\ResourceModel\Audit</argument>
-        </arguments>
-    </virtualType>
-    <type name="SMCstylus\SeoLite\Controller\Adminhtml\Audit\AiDrafts">
-        <arguments>
-            <argument name="collection" xsi:type="object" shared="false">SMCstylus\SeoLite\Ui\DataProvider\AuditSearchResult</argument>
-        </arguments>
-    </type>
 </config>

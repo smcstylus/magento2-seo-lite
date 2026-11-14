@@ -30,7 +30,8 @@ use SMCstylus\SeoLite\Model\MetaStore;
  */
 class DraftApplier
 {
-    private const HTML_TAGS = ['p', 'ul', 'ol', 'li', 'strong', 'em', 'br'];
+    /** The only tags a description keeps (no attributes); the manual export names exactly these. */
+    public const HTML_TAGS = ['p', 'ul', 'ol', 'li', 'strong', 'em', 'br'];
     /** Elements dropped with everything inside them (other unknown elements are unwrapped: their text stays). */
     private const DROP_TAGS = ['script', 'style', 'iframe', 'object', 'embed', 'template', 'noscript', 'svg', 'math',
         'head', 'title', 'textarea', 'select', 'button', 'form', 'frame', 'frameset', 'noframes', 'xmp', 'plaintext'];

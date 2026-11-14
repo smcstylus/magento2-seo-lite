@@ -216,6 +216,46 @@ class DraftQueue
     }
 
     /**
+     * Status of the draft of one entity, store view and field (target 0), '' when there is none.
+     *
+     * @param string $type
+     * @param int $id
+     * @param int $storeId
+     * @param string $field
+     * @return string
+     */
+    public function status(string $type, int $id, int $storeId, string $field): string
+    {
+        $db = $this->resource->getConnection();
+        return (string)$db->fetchOne($db->select()->from($this->table(), ['status'])->where('entity_type = ?', $type)
+            ->where('entity_id = ?', $id)->where('store_id = ?', $storeId)->where('field = ?', $field)->where('target_id = 0'));
+    }
+
+    /**
+     * Stores a draft written outside the worker (manual import) as ready for review, replacing the row of the same
+     * entity, store view and field whatever its status (the caller decides about applied and rejected rows).
+     *
+     * @param string $type
+     * @param int $id
+     * @param int $storeId
+     * @param string $field
+     * @param string $value already cleaned (DraftApplier::clean())
+     * @param string $provider
+     * @param int $adminUserId
+     * @param string $name
+     * @return void
+     */
+    public function saveReady(string $type, int $id, int $storeId, string $field, string $value, string $provider, int $adminUserId, string $name): void
+    {
+        $row = [
+            'entity_type' => $type, 'entity_id' => $id, 'store_id' => $storeId, 'field' => $field, 'target_id' => 0,
+            'name' => mb_substr($name, 0, 255), 'draft_value' => $value, 'status' => 'ready', 'attempts' => 0,
+            'error_code' => null, 'provider' => $provider, 'model' => null, 'agent' => null, 'admin_user_id' => $adminUserId ?: null,
+        ];
+        $this->resource->getConnection()->insertOnDuplicate($this->table(), $row, array_keys(array_diff_key($row, array_flip(['entity_type', 'entity_id', 'store_id', 'field', 'target_id']))));
+    }
+
+    /**
      * Back to the queue (attempts reset). Applied drafts stay applied.
      *
      * @param int[] $ids

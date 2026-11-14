@@ -247,16 +247,18 @@ class PromptBuilder
      * Prompt of a background draft (Cron\AiDrafts) for one field: description, short_description, faq, image_alt.
      * Same rules as prompt(): entity text only inside <data>, strict JSON answer with one key.
      *
-     * @param array $in field, language, locale, context, type, agent (tone), image (n, total, attached: bool) for image_alt
+     * @param array $in field, language, locale, context, type, agent (tone), image (n, total, attached: bool) for image_alt;
+     *                  for description: template (the store view's instructions, '' = built-in), images (count attached)
      * @return string
      */
     public function draft(array $in): string
     {
         $ctx = $in['context'];
         $kind = $in['type'] === 'category' ? 'category' : 'product';
+        $template = $in['field'] === 'description' ? (string)($in['template'] ?? '') : '';
         [$task, $key, $shape] = match ($in['field']) {
             'description' => [
-                "Write the $kind description for the shop page: 120 to 250 words, simple HTML using only <p>, <ul>, <li> and <strong> (no attributes, no headings, no links). Use only facts from the data; never invent specifications, prices, delivery times or claims.",
+                $this->descriptionTask($kind, $template, (int)($in['images'] ?? 0)),
                 'description', 'a string',
             ],
             'short_description' => [
@@ -305,12 +307,42 @@ class PromptBuilder
     }
 
     /**
+     * The task of a description draft: the built-in one, or the shop's instructions (Config::aiDescriptionTemplate())
+     * with the rules that keep every figure to the data. Also the header of the manual export (ManualExport).
+     *
+     * @param string $kind product|category
+     * @param string $template '' = built-in
+     * @param int $images images attached with the request; with $linked: items of the export that have image links
+     * @param bool $linked the images are given as URLs in the data blocks, not attached
+     * @return string
+     */
+    public function descriptionTask(string $kind, string $template, int $images = 0, bool $linked = false): string
+    {
+        $template = trim($template);
+        $task = $template === ''
+            ? "Write the $kind description for the shop page: 120 to 250 words, simple HTML using only <p>, <ul>, <li> and <strong> (no attributes, no headings, no links). Use only facts from the data; never invent specifications, prices, delivery times or claims."
+            : "Write the $kind description for the shop page as simple HTML using only <p>, <ul>, <li> and <strong> (no attributes, no links; write each heading as <p><strong>heading</strong></p>). "
+                . "Follow the shop's instructions below for structure, sections, length and tone; replace any placeholder such as [Name] with the real value from the data.\n"
+                . "Shop's instructions:\n" . $template . "\n"
+                . 'Facts: every fact about the ' . $kind . ' (dimensions, sizes, weights, pieces per box, coverage, materials, colours, uses, installation, ratings) and every figure must come from the data below. '
+                . 'Never invent, estimate, round or convert a figure; leave out a bullet or sentence the data cannot support. '
+                . 'Statements about delivery, shipping, prices, origin or guarantees only as written in the shop\'s instructions, never others.';
+        if ($images > 0) {
+            $task .= $linked
+                ? ' Where a <data> block has image links, they show that product: use them only for its look (colour, texture, shape, finish), never to read figures.'
+                : ' ' . ($images > 1 ? 'The attached images show' : 'The attached image shows') . ' the product: use ' . ($images > 1 ? 'them' : 'it')
+                    . ' only for its look (colour, texture, shape, finish), never to read figures.';
+        }
+        return $task;
+    }
+
+    /**
      * @param string $type
      * @param string $name
      * @param array $ctx see context()
      * @return list<string> the lines inside the <data> block
      */
-    private function dataLines(string $type, string $name, array $ctx): array
+    public function dataLines(string $type, string $name, array $ctx): array
     {
         $lines = ['Page type: ' . str_replace('_', ' ', $type), "Name: $name"];
         if ($ctx['categories']) {

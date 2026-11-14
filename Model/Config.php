@@ -625,6 +625,65 @@ class Config
     }
 
     /**
+     * Store view instructions an AI description draft follows for structure and tone ('' = the built-in prompt).
+     *
+     * @param string $type product|category
+     * @param int|null $store
+     * @return string
+     */
+    public function aiDescriptionTemplate(string $type, ?int $store = null): string
+    {
+        return trim($this->value('ai/description_' . ($type === 'category' ? 'category' : 'product'), $store));
+    }
+
+    /**
+     * Gallery images sent with a product description draft (0 to 2).
+     *
+     * @param int|null $store
+     * @return int
+     */
+    public function aiDescriptionImages(?int $store = null): int
+    {
+        return max(0, min(2, (int)$this->value('ai/description_images', $store)));
+    }
+
+    /**
+     * Detail of the images sent with drafts (MainCore AiService option image_detail; only some providers use it).
+     *
+     * @param int|null $store
+     * @return string auto|low|high|original
+     */
+    public function aiImageDetail(?int $store = null): string
+    {
+        $v = $this->value('ai/image_detail', $store);
+        return in_array($v, Source\ImageDetail::VALUES, true) ? $v : 'low';
+    }
+
+    /**
+     * How draft images are sent: embedded (data URI) or link (public URL on aiExportBaseUrl()).
+     *
+     * @param int|null $store
+     * @return string embedded|link
+     */
+    public function aiImageMode(?int $store = null): string
+    {
+        return $this->value('ai/image_mode', $store) === 'link' ? 'link' : 'embedded';
+    }
+
+    /**
+     * Base URL of the links in the manual export (images, product page), with a trailing slash; '' = the store view's
+     * own secure base URL. A path in it is kept: image links get the media path after it (DraftImages::publicUrl()).
+     *
+     * @param int|null $store
+     * @return string
+     */
+    public function aiExportBaseUrl(?int $store = null): string
+    {
+        $url = trim($this->value('ai/export_base_url', $store));
+        return preg_match('#^https?://[^\s/]+#i', $url) ? rtrim($url, '/') . '/' : '';
+    }
+
+    /**
      * AI drafts switch (default scope: the worker and the queue are global).
      *
      * @return bool

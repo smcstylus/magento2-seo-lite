@@ -15,6 +15,8 @@ namespace SMCstylus\SeoLite\Model\Ai;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Filesystem;
+use Magento\Framework\UrlInterface;
+use Magento\Store\Model\StoreManagerInterface;
 
 /**
  * "Without own label" is the audit's rule (image_no_label): an enabled image whose store view label and default label
@@ -33,15 +35,41 @@ class DraftImages
     private ResourceConnection $resource;
     /** @var Filesystem */
     private Filesystem $filesystem;
+    /** @var StoreManagerInterface */
+    private StoreManagerInterface $storeManager;
 
     /**
      * @param ResourceConnection $resource
      * @param Filesystem $filesystem
+     * @param StoreManagerInterface $storeManager
      */
-    public function __construct(ResourceConnection $resource, Filesystem $filesystem)
+    public function __construct(ResourceConnection $resource, Filesystem $filesystem, StoreManagerInterface $storeManager)
     {
         $this->resource = $resource;
         $this->filesystem = $filesystem;
+        $this->storeManager = $storeManager;
+    }
+
+    /**
+     * Public URL of a gallery image: the store view's secure media URL, with its scheme and host replaced by $base
+     * (Config::aiExportBaseUrl(), e.g. the live site of a test copy) when given. The media path is kept (pub/media,
+     * media or any other), and a path in the setting is kept in front of it: https://www.example.com/shop/ gives
+     * https://www.example.com/shop/pub/media/catalog/product/... A media URL on its own host (a CDN) is kept as it is.
+     *
+     * @param string $file gallery path (/a/b/name.jpg)
+     * @param int $storeId
+     * @param string $base '' or a base URL with a trailing slash
+     * @return string
+     */
+    public function publicUrl(string $file, int $storeId, string $base = ''): string
+    {
+        $store = $this->storeManager->getStore($storeId);
+        $media = (string)$store->getBaseUrl(UrlInterface::URL_TYPE_MEDIA, true);
+        $sameHost = parse_url($media, PHP_URL_HOST) === parse_url((string)$store->getBaseUrl(UrlInterface::URL_TYPE_WEB, true), PHP_URL_HOST);
+        if ($base !== '' && $sameHost) {
+            $media = $base . ltrim((string)parse_url($media, PHP_URL_PATH), '/');
+        }
+        return rtrim($media, '/') . '/catalog/product/' . ltrim($file, '/');
     }
 
     /**

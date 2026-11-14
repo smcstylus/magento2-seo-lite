@@ -1,0 +1,29 @@
+<?php
+/**
+ * SMCstylus_SeoLite – How the images of AI drafts are sent.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+
+declare(strict_types=1);
+
+namespace SMCstylus\SeoLite\Model\Config\Source;
+
+use Magento\Framework\Data\OptionSourceInterface;
+
+class ImageMode implements OptionSourceInterface
+{
+    /**
+     * @inheritdoc
+     */
+    public function toOptionArray(): array
+    {
+        return [
+            ['value' => 'embedded', 'label' => __('Embedded (data URI)')],
+            ['value' => 'link', 'label' => __('Link (public URL)')],
+        ];
+    }
+}

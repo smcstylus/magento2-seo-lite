@@ -18,6 +18,15 @@
         <item name="spinner" xsi:type="string">smcstylus_seolite_ai_draft_columns</item>
         <item name="aclResource" xsi:type="string">SMCstylus_SeoLite::ai_drafts</item>
     </argument>
+    <settings>
+        <buttons>
+            <button name="import">
+                <url path="smcseolite/draft/import"/>
+                <class>primary</class>
+                <label translate="true">Import ChatGPT answer</label>
+            </button>
+        </buttons>
+    </settings>
     <dataSource name="smcstylus_seolite_ai_draft_listing_data_source">
         <argument name="dataProvider" xsi:type="configurableObject">
             <argument name="class" xsi:type="string">SMCstylus\SeoLite\Ui\DataProvider\DraftDataProvider</argument>

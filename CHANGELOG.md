@@ -3,6 +3,21 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.4.0] - 2026-11-14
+
+Requires SMCstylus Main Core 1.30.2 (images over the ChatGPT subscription, `image_detail` including `original`, https image links with `image_fallback`).
+
+### Added
+
+- **Description instructions per store view** (AI group): "Product description instructions" and "Category description instructions", free text the model follows for the structure, sections, tone and call to action of AI description drafts. The prompt keeps every fact and figure to the item's data, allows delivery, price, origin or guarantee statements only as written in the instructions, and asks for headings as `<p><strong>`. Empty = the built-in prompt, unchanged.
+- **Images with product description drafts** (AI group, store view): 0 (default), 1 (main image) or 2 (main + next) readable enabled gallery images, for the look of the product only; **Image detail** (Auto, Low (default), High, Original) for description and image alt drafts; **Send images as** Embedded (default, downscaled JPEG data URI) or Link (public URL on "Public site URL for exports"); a link the provider drops or refuses is sent again embedded, and a model that does not look at images gets the text-only prompt.
+- **Manual path for ChatGPT in the browser**: the Audit action "Export descriptions for ChatGPT" (products and categories of one store view) downloads a Markdown request with the instructions, the facts rules, one data block per item (same facts as the automatic drafts, page URL and image links) and the JSON answer format; **AI drafts → Import ChatGPT answer** reads the answer (pasted or uploaded; code fences and text around it ignored, JSON array or JSON lines; the search for the array stops after 50 `[` or 10 MB walked, so unclosed brackets in a long answer cannot stall the import), checks each id, store view, item (product in the store view's website, category under its root) and edit permission, cleans the text like a generated draft and stores it as a ready draft with the provider `manual`; an item whose draft was already approved or rejected is skipped with its reason unless "Replace approved and rejected drafts" is ticked. Nothing is applied before approval. At most 500 items per export and per import (the rest is reported, to do in another batch); a pasted answer and a file together are refused.
+- Setting **Public site URL for exports** (store view): base of the export's page and image links and of image links sent to providers (the store's media path is kept; a media URL on its own host, such as a CDN, is used as it is); empty = the store view's own base URL.
+
+### Changed
+
+- Description drafts with instructions may use up to 3000 output tokens (1500 without).
+
 ## [1.3.0] - 2026-11-14
 
 Requires SMCstylus Main Core 1.29.2 (`Catalog\OptionText`).
