@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f)](LICENSE)
 ![Languages](https://img.shields.io/badge/i18n-en%20·%20ro%20·%20fr%20·%20de%20·%20it-0a7bbb)
 
-[What it does](#what-it-does) · [Requirements](#requirements) · [Install](#install) · [Settings](#settings) · [AI](#ai-in-the-panel) · [Audit](#audit) · [AI drafts](#ai-drafts) · [FAQ](#faq) · [404](#404-log-and-automatic-301) · [Search Console](#search-console) · [IndexNow](#indexnow) · [Developer notes](#developer-notes)
+[What it does](#what-it-does) · [Requirements](#requirements) · [Install](#install) · [Settings](#settings) · [AI](#ai-in-the-panel) · [Audit](#audit) · [AI drafts](#ai-drafts) · [FAQ](#faq) · [Trust block](#trust-block) · [404](#404-log-and-automatic-301) · [Search Console](#search-console) · [IndexNow](#indexnow) · [Developer notes](#developer-notes)
 
 <br>
 
@@ -39,6 +39,7 @@
 | **Audit** | A grid of missing, too long, duplicated and noindex titles and descriptions per store view, plus short, missing and duplicate content and images without their own label. |
 | **AI drafts** | Titles, descriptions, texts, FAQ and image alt texts generated in the background for many items at once, saved only after an admin approves them. |
 | **FAQ** | Questions and answers per product and category, shown on the storefront, with FAQPage schema from the page's own questions. |
+| **Trust block** | A short list of reassurances on product pages (icon + one line) with the same shipping, return and phone values as the structured data. |
 | **404 and 301** | A log of the paths that answer "page not found" with a Create 301 action, and automatic 301 for disabled and deleted products. |
 | **Search Console and IndexNow** | Clicks, impressions, CTR, position and the top search queries of every page; new and changed URLs sent to IndexNow search engines. |
 | **Clean** | No EAV attributes are added; the old SEO attributes of former extensions are removed once. |
@@ -93,6 +94,7 @@ versions, so `setup:static-content:deploy` is needed in production mode at every
 | Organization | Name, legal name, phone, e-mail, address, VAT ID, social profile URLs (`sameAs`) and the logo (at least 112 x 112 px, ideally square 512 x 512 px, PNG/JPG/WebP; a smaller logo is saved with a warning). Empty fields fall back to Store Information and the theme logo. |
 | Product schema | Brand attribute and fallback, item condition and an optional unit price (quantity per pack and unit code). |
 | Shipping, Returns | Rates, countries, free-shipping threshold and delivery times; return days, fees and method. Used by the Product offer and the Organization. Returns is off by default; switch it on after checking the values. |
+| Trust block | Enabled (No by default), position (next to Add to Cart by default, under the description, both) and the rows: icon, text with variables, optional attribute and category conditions, sort order. See [Trust block](#trust-block). |
 | Site verification | Google, Bing, Yandex and Pinterest verification tags; output only when "Enabled" is Yes (off by default). |
 | AI | Default provider, model and Thinking, and the agents. Per store view: product and category description instructions (empty = built-in prompt), images sent with product description drafts (0 by default, 1 = main image, 2 = main + next), image detail (Low by default; Auto, Low, High, Original), send images as (Embedded by default, or Link) and the public site URL for exports and image links (empty = the store view's base URL). |
 | AI drafts | Enable AI drafts (No by default), drafts per cron run (20), pause between calls (1000 ms) and maximum attempts (3). |
@@ -233,6 +235,42 @@ questions and answers in plain text, per store view, with "Use Default Value".
   tracker listening on the page does not see them. When the SeoLite tab comes before the general block on the page, a
   CMS block's own accordion script binds to the SeoLite list, so the SeoLite script also handles the general block's
   list (no double toggle, no dead list).
+
+## Trust block
+
+Settings group **Trust block** (store view scope, off by default; the storefront output also needs Enable SeoLite).
+Each row is an icon from a built-in set (truck, return, factory, lock, phone, sample, tools, leaf, check mark; inline
+SVG, no icon font) and one line of text, written in the store view's language. The rows show as a list on product
+pages, right under the add to cart form (`after="product.info"` in `product.info.main`), at the end of the theme's
+standard description block (`product.info.description`), or both.
+
+- **Variables**: `{free_over}` `{currency}` `{transit_min}` `{transit_max}` `{handling_min}` `{handling_max}` (Shipping
+  group), `{return_days}` (Returns group), `{phone}` (Organization phone, else Store Information). They take the same
+  values, with the same rules, as the shipping details and the return policy of the Product schema, so the page and
+  Google say the same thing: shipping values only while the schema has shipping (Shipping enabled, a country, a rate
+  or a free-shipping threshold), the return days only
+  while Returns is enabled and allows returns, a missing day bound takes the other one, `{currency}` is the store view's
+  currency code and `{free_over}` is written as the store view's locale writes numbers (`2.000` in Romanian). A row
+  whose variable has no value is not shown; an unknown `{word}` stays as written.
+- **`{attribute:CODE}`**: the product's own value, as the storefront shows it in the store view (option labels in the
+  store view's language, multiselect joined with ", "), for example `{attribute:availability}` for a per-product
+  delivery time. Empty, `0` or `0.000000` = no value, so the row is hidden. This text is not the schema's
+  `transitTime`, which always comes from the Shipping group.
+- **Conditions** (optional; all that are set must match): "Only if attribute (code)" with "equals" empty = the
+  attribute has a value (not empty, not 0 / No); with a value = its raw value, one of its multiselect values or its
+  option label equals that text (case-insensitive); an unknown attribute never matches. "Only in category IDs" (comma
+  separated) = the product is in one of them or in one of their subcategories (only categories active in the store
+  view count). "Only with a linked product" (related, up-sell or cross-sell) "from attribute set" = the product has
+  such a link to a product of that attribute set (for example an up-sell to a sample product); one query per product
+  page. The linked product's status is not checked.
+- Rows are sorted by their sort order, then as entered.
+- The output is the same for every visitor (settings and product data only, tagged with the product), so product pages
+  stay in the full page cache; refresh the page cache after changing the settings. Products assigned to a category
+  from the category's own page (Products in Category) or linked from the other product keep their cached page until
+  it is cleaned, so flush the page cache after such changes when a row depends on them. No script; its own small stylesheet
+  is linked only on pages that show rows. The list is a `<ul role="list">`; the icons are `aria-hidden`.
+- A tab manager that prints the description itself (without the theme's `product.info.description` block) does not
+  show the "under the description" list; use "next to Add to Cart" there.
 
 ## 404 log and automatic 301
 

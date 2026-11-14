@@ -1,0 +1,18 @@
+<?php
+/**
+ * SMCstylus_SeoLite – Trust block list (icon + one line per row).
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+
+/** @var \SMCstylus\SeoLite\Block\TrustBlock $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<ul class="smc-seolite-trust smc-seolite-trust--<?= $escaper->escapeHtmlAttr((string)$block->getData('where')) ?>" role="list">
+    <?php foreach ($block->getData('rows') as $row): ?>
+        <li class="smc-seolite-trust-item"><?= /* @noEscape */ $block->iconSvg($row['icon']) ?><span><?= $escaper->escapeHtml($row['text']) ?></span></li>
+    <?php endforeach; ?>
+</ul>

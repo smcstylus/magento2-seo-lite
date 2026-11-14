@@ -37,6 +37,9 @@
     <type name="Magento\Cms\Block\Widget\Block">
         <plugin name="smcstylus_seolite_faq_general_block" type="SMCstylus\SeoLite\Plugin\Cms\FaqIntoGeneralBlock"/>
     </type>
+    <type name="Magento\Catalog\Block\Product\View\Description">
+        <plugin name="smcstylus_seolite_trust_under_description" type="SMCstylus\SeoLite\Plugin\Catalog\TrustUnderDescription"/>
+    </type>
     <!-- /{key}.txt of IndexNow, before the URL rewrite router (20) and the standard one (30). -->
     <type name="Magento\Framework\App\RouterList">
         <arguments>

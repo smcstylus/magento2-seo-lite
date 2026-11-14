@@ -1,0 +1,5 @@
+/* SMCstylus_SeoLite - Trust block list, neutral look (inherits the theme's text colour). Copyright (c) 2026 Mihai Calin Simion, MIT, see the LICENSE file. */
+.smc-seolite-trust{list-style:none;margin:15px 0;padding:0}
+.smc-seolite-trust .smc-seolite-trust-item{display:flex;align-items:flex-start;gap:10px;margin:0 0 8px;padding:0;line-height:20px}
+.smc-seolite-trust .smc-seolite-trust-item:last-child{margin-bottom:0}
+.smc-seolite-trust .smc-seolite-trust-icon{flex:0 0 20px;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}

@@ -3,6 +3,14 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.5.0] - 2026-11-14
+
+Requires SMCstylus Main Core 1.30.2 (unchanged).
+
+### Added
+
+- **Trust block on product pages** (new settings group, store view scope, off by default): a compact list of rows, each a built-in inline SVG icon (truck, return, factory, lock, phone, sample, tools, leaf, check mark) and one line of text, right under the add to cart form (default), at the end of the theme's description block, or both. The text takes the variables `{free_over}` `{currency}` `{transit_min}` `{transit_max}` `{handling_min}` `{handling_max}` `{return_days}` `{phone}` from the Shipping, Returns and Organization settings, with the same rules as the Product schema, so the page and the structured data agree; a row whose variable has no value is hidden. `{attribute:CODE}` puts the product's own value in the text (option label in the store view's language; empty or 0 hides the row), e.g. a per-product delivery time. Optional conditions per row, all that are set must match: a product attribute that has a value or equals a value (raw or option label); category IDs (subcategories included, inactive categories ignored); a linked product (related, up-sell or cross-sell) from a chosen attribute set, one query per page. Own small stylesheet, no script, list semantics with hidden icons; same output for every visitor, so pages stay in the full page cache.
+
 ## [1.4.0] - 2026-11-14
 
 Requires SMCstylus Main Core 1.30.2 (images over the ChatGPT subscription, `image_detail` including `original`, https image links with `image_fallback`).

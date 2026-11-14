@@ -239,6 +239,52 @@ class Config
     }
 
     /**
+     * Trust block of product pages: off unless both the module and the group switch are on. Rows without text are
+     * dropped; the rest come sorted by their sort order (then as entered).
+     *
+     * @param int|null $store
+     * @return array{enabled:bool,position:string addtocart|description|both,rows:list<array{icon:string,text:string,attribute:string,attribute_value:string,categories:list<int>,link_type:string,link_set:int}>}
+     */
+    public function trustBlock(?int $store = null): array
+    {
+        $position = $this->value('trust_block/position', $store);
+        try {
+            $raw = $this->json->unserialize($this->value('trust_block/rows', $store) ?: '[]');
+        } catch (\InvalidArgumentException) {
+            $raw = [];
+        }
+        $rows = [];
+        foreach (is_array($raw) ? array_values($raw) : [] as $i => $row) {
+            // Hand-edited or foreign values: anything that is not a scalar counts as empty.
+            $get = static fn (string $k): string => is_array($row) && is_scalar($row[$k] ?? null) ? trim((string)$row[$k]) : '';
+            if ($get('text') === '') {
+                continue;
+            }
+            $icon = $get('icon');
+            $linkType = $get('link_type');
+            $rows[] = [
+                'icon' => isset(Source\TrustIcon::SVG[$icon]) ? $icon : 'check',
+                'text' => $get('text'),
+                'attribute' => $get('attribute'),
+                'attribute_value' => $get('attribute_value'),
+                'categories' => array_values(array_unique(array_map('intval', preg_grep('/^\d+$/', array_map('trim', explode(',', $get('categories')))) ?: []))),
+                'link_type' => isset(Source\TrustLinkType::IDS[$linkType]) ? $linkType : '',
+                'link_set' => ctype_digit($get('link_set')) ? (int)$get('link_set') : 0,
+                'sort' => [is_numeric($get('sort_order')) ? (float)$get('sort_order') : 0.0, $i],
+            ];
+        }
+        usort($rows, static fn (array $a, array $b): int => $a['sort'] <=> $b['sort']);
+        return [
+            'enabled' => $this->isEnabled($store) && $this->flag('trust_block/enabled', $store),
+            'position' => in_array($position, Source\TrustPosition::VALUES, true) ? $position : 'addtocart',
+            'rows' => array_map(static function (array $r): array {
+                unset($r['sort']);
+                return $r;
+            }, $rows),
+        ];
+    }
+
+    /**
      * IndexNow switch of a store view (its own switch, independent of the module's General switch).
      *
      * @param int|null $store

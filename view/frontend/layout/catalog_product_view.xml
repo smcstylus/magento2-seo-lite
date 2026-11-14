@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <!--
 /**
- * SMCstylus_SeoLite – FAQ tab on product pages.
+ * SMCstylus_SeoLite – FAQ tab and trust block on product pages.
  *
  * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
  * @copyright Copyright (c) 2026 Mihai Calin Simion
@@ -21,5 +21,10 @@
                 </arguments>
             </block>
         </referenceBlock>
+        <!-- Trust block: printed here (right under the add to cart form) and/or at the end of the description by
+             Plugin\Catalog\TrustUnderDescription, as the Position setting says; nothing when off. -->
+        <referenceContainer name="product.info.main">
+            <block class="SMCstylus\SeoLite\Block\TrustBlock" name="smcstylus.seolite.trust" after="product.info"/>
+        </referenceContainer>
     </body>
 </page>

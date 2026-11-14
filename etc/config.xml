@@ -149,6 +149,10 @@ utm_*</ignored_params>
                 <fees>customer</fees>
                 <method>mail</method>
             </returns>
+            <trust_block>
+                <enabled>0</enabled>
+                <position>addtocart</position>
+            </trust_block>
             <verification>
                 <enabled>0</enabled>
             </verification>
