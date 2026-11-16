@@ -30,6 +30,8 @@ class Config
     private const ORGANIZATION = ['name', 'legal_name', 'phone', 'email', 'street', 'city', 'postcode', 'country', 'vat_id'];
     private const VERIFICATION = ['google', 'bing', 'yandex', 'pinterest'];
     private const AGENT_KEYS = ['name', 'instructions', 'tone', 'max_title', 'max_description'];
+    /** Per-button AI templates of the panel (smc_seolite/ai_templates/*). */
+    public const AI_TEMPLATES = ['meta_title', 'meta_description', 'keyphrase', 'social', 'content_name', 'content_description', 'content_short_description'];
 
     /** @var ScopeConfigInterface */
     private ScopeConfigInterface $scopeConfig;
@@ -681,7 +683,39 @@ class Config
      */
     public function aiDescriptionTemplate(string $type, ?int $store = null): string
     {
-        return trim($this->value('ai/description_' . ($type === 'category' ? 'category' : 'product'), $store));
+        return $type === 'category' ? trim($this->value('ai/description_category', $store)) : $this->aiTemplate('content_description', $store);
+    }
+
+    /**
+     * The store view's AI template of one panel button ('' = the built-in prompt). content_description falls back to
+     * the 1.7 path ai/description_product while the new one is not set at any scope (1.8.0 copies it over).
+     *
+     * @param string $key one of AI_TEMPLATES
+     * @param int|null $store
+     * @return string
+     */
+    public function aiTemplate(string $key, ?int $store = null): string
+    {
+        if (!in_array($key, self::AI_TEMPLATES, true)) {
+            return '';
+        }
+        $v = $this->scopeConfig->getValue(self::ROOT . 'ai_templates/' . $key, ScopeInterface::SCOPE_STORE, $store);
+        if ($v === null && $key === 'content_description') {
+            // ponytail: drop this fallback (and the old path) in the next minor version.
+            $v = $this->value('ai/description_product', $store);
+        }
+        return trim((string)$v);
+    }
+
+    /**
+     * Product attributes always given to the AI as facts, also when they are not visible on the storefront.
+     *
+     * @param int|null $store
+     * @return list<string> attribute codes
+     */
+    public function aiFactAttributes(?int $store = null): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', $this->value('ai_templates/fact_attributes', $store)))));
     }
 
     /**

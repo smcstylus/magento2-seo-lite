@@ -210,3 +210,15 @@
 .smc-seolite .smc-sg-meta { display: flex; justify-content: space-between; align-items: center; }
 @media (max-width: 900px) { .smc-seolite .smc-grid3 { grid-template-columns: 1fr; } }
 .smc-seolite .smc-ai .smc-f > label { text-align: left; width: auto; float: none; padding: 0; }
+.smc-seolite .smc-ai-row { min-width: 78px; font-weight: 600; }
+.smc-seolite .smc-ai-tpl { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; cursor: pointer; }
+.smc-seolite .smc-ai-src { margin: -4px 0 8px; }
+.smc-seolite .smc-ai-html { margin-bottom: 8px; }
+.smc-seolite .smc-ai-html ul, .smc-seolite .smc-ai-html ol { margin: 0 0 8px 20px; }
+.smc-seolite .smc-sg-meta button + button { margin-left: 6px; }
+.smc-seolite.smc-ai-prompt .smc-ai-prompt-groups { display: flex; flex-wrap: wrap; gap: 16px 40px; }
+.smc-seolite.smc-ai-prompt fieldset { border: 0; padding: 0; margin: 0; }
+.smc-seolite.smc-ai-prompt legend { font-weight: 600; margin-bottom: 8px; }
+.smc-seolite.smc-ai-prompt fieldset label { display: block; margin-bottom: 6px; cursor: pointer; }
+.smc-seolite.smc-ai-prompt textarea { width: 100%; margin-top: 12px; font-family: monospace; font-size: 12px; }
+.smc-seolite.smc-ai-prompt h4 { margin: 20px 0 0; }

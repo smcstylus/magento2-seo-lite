@@ -11,8 +11,10 @@ define([
     'jquery',
     'Magento_Ui/js/form/components/fieldset',
     'ko',
-    'mage/translate'
-], function ($, Fieldset, ko, $t) {
+    'uiRegistry',
+    'mage/translate',
+    'Magento_Ui/js/modal/modal'
+], function ($, Fieldset, ko, registry, $t) {
     'use strict';
 
     var TITLE_MAX = 60,
@@ -24,7 +26,75 @@ define([
             keyphrases: {field: 'smc_keyphrase', label: 'Focus keyphrase', max: 80},
             og_titles: {field: 'smc_og_title', label: 'Open Graph title', max: 'max_title'},
             og_descriptions: {field: 'smc_og_description', label: 'Open Graph description', max: 'max_description'}
+        },
+        /** Content answer key => product form field (same index) and heading. */
+        CONTENT_FIELDS = {
+            name: {field: 'name', label: 'Product name'},
+            description: {field: 'description', label: 'Description'},
+            short_description: {field: 'short_description', label: 'Short description'}
+        },
+        /** "Generate AI prompt" answer key => SEO panel field. */
+        PROMPT_META = {
+            meta_title: 'meta_title',
+            meta_description: 'meta_description',
+            keyphrase: 'smc_keyphrase',
+            og_title: 'smc_og_title',
+            og_description: 'smc_og_description'
         };
+
+    /** localStorage, which a private window or blocked site data may refuse. */
+    function stored(key, value) {
+        try {
+            if (value === undefined) {
+                return window.localStorage.getItem(key);
+            }
+
+            window.localStorage.setItem(key, value);
+        } catch (e) {
+            // Not remembered: the switch just starts off next time.
+        }
+
+        return null;
+    }
+
+    function escapeHtml(text) {
+        return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /**
+     * Puts HTML in a Page Builder field the way Page Builder stores an HTML Code element, then builds the stage
+     * again from it (the stage is only read from the value when it is created; left as it was, it would write its
+     * old content back into the field on the next change).
+     */
+    function putPageBuilder(f, html) {
+        var value = '<div data-content-type="html" data-appearance="default" data-element="main">' + escapeHtml(html) + '</div>',
+            initial = f.initialValue,
+            form = registry.get(f.ns + '.' + f.ns),
+            old = f.pageBuilder;
+
+        f.value(value);
+
+        if (!f.isComponentInitialized() || !old) {
+            return;
+        }
+
+        try {
+            f.isComponentInitialized(false);
+            old.destroy();
+
+            // The form's Save waits for the rendering locks of every stage it registered: forget the destroyed one.
+            if (form && Array.isArray(form.pageBuilderInstances)) {
+                form.pageBuilderInstances = form.pageBuilderInstances.filter(function (instance) {
+                    return instance !== old;
+                });
+            }
+            // initPageBuilder() builds the stage from initialValue; the field keeps its own for "changed" checks.
+            f.initialValue = value;
+            f.initPageBuilder();
+        } finally {
+            f.initialValue = initial;
+        }
+    }
 
     /**
      * A descendant component by name (the url_key group nests its fields). Reads elems(), so it is reactive.
@@ -117,12 +187,23 @@ define([
             aiReasoning: 'off',
             aiBusy: false,
             aiError: '',
-            aiResult: null
+            aiResult: null,
+            contentResult: null,
+            tplMeta: false,
+            tplContent: false,
+            promptFields: ['meta_title', 'meta_description', 'keyphrase', 'social', 'name', 'description', 'short_description'],
+            promptTpl: false,
+            promptText: '',
+            promptAnswer: '',
+            promptError: '',
+            promptCopied: '',
+            promptApplied: ''
         },
 
         /** @inheritdoc */
         initObservable: function () {
-            this._super().observe('entityName previewMode aiProvider aiModel aiAgent aiReasoning aiBusy aiError aiResult');
+            this._super().observe('entityName previewMode aiProvider aiModel aiAgent aiReasoning aiBusy aiError aiResult ' +
+                'contentResult tplMeta tplContent promptFields promptTpl promptText promptAnswer promptError promptCopied promptApplied');
 
             return this;
         },
@@ -147,6 +228,13 @@ define([
             this.aiAgents = ai && ai.agents ? ai.agents.map(function (name, i) {
                 return {i: i, name: name};
             }) : [];
+            this.promptGroups = {
+                meta: [{key: 'meta_title', label: $t('Title')}, {key: 'meta_description', label: $t('Description')},
+                    {key: 'keyphrase', label: $t('Keyphrase')}, {key: 'social', label: $t('Social')}],
+                content: [{key: 'name', label: $t('Title')}, {key: 'description', label: $t('Description')},
+                    {key: 'short_description', label: $t('Short description')}]
+            };
+            this.initSwitches();
 
             if (!ai || !ai.on) {
                 return;
@@ -232,6 +320,7 @@ define([
                     model: this.aiModel(),
                     agent: this.aiAgent(),
                     reasoning: this.aiReasoning(),
+                    template: ai.product && this.tplMeta() ? 1 : 0,
                     name: String(this.entityName() || this.panel.name || ''),
                     current: {
                         title: this.val('meta_title'),
@@ -251,6 +340,7 @@ define([
 
                 self.aiResult({
                     info: r.agent + ', ' + (self.aiModelLabel() || r.model),
+                    source: ai.product ? r.source : '',
                     sections: Object.keys(AI_FIELDS).filter(function (k) {
                         return r.suggestions[k];
                     }).map(function (k) {
@@ -269,6 +359,238 @@ define([
             }).fail(function () {
                 self.aiResult(null);
                 self.aiError($t('The suggestions could not be generated.'));
+            }).always(function () {
+                self.aiBusy(false);
+            });
+        },
+
+        /**
+         * The rows' "Use template" switches, remembered per admin user in this browser (default off).
+         */
+        initSwitches: function () {
+            // ponytail: the user is read from the admin header (username); a missing header shares one key.
+            var user = $.trim($('.admin__action-dropdown-text .admin-user-account-text').first().text()),
+                self = this;
+
+            ['tplMeta', 'tplContent'].forEach(function (name) {
+                var key = 'smc-seolite:' + name + ':' + user;
+
+                self[name](stored(key) === '1');
+                self[name].subscribe(function (on) {
+                    stored(key, on ? '1' : '0');
+                });
+            });
+        },
+
+        /**
+         * One Content request (product name, description, short description); the answer is shown with Put in
+         * field, Copy and Again, nothing is saved. A single field replaces only its own item of the shown result.
+         *
+         * @param {String} action all|name|description|short_description
+         */
+        aiContent: function (action) {
+            var ai = this.panel.ai,
+                self = this;
+
+            if (this.aiBusy()) {
+                return;
+            }
+
+            this.aiBusy(true);
+            this.aiError('');
+            $.ajax({
+                url: ai.contentUrl,
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    form_key: window.FORM_KEY,
+                    id: ai.id,
+                    store: ai.store,
+                    ai_action: action,
+                    provider: this.aiProvider(),
+                    model: this.aiModel(),
+                    agent: this.aiAgent(),
+                    reasoning: this.aiReasoning(),
+                    template: this.tplContent() ? 1 : 0
+                }
+            }).done(function (r) {
+                var old = self.contentResult(),
+                    items;
+
+                if (!r || !r.ok) {
+                    self.aiError(r && r.error ? r.error : $t('The suggestions could not be generated.'));
+
+                    return;
+                }
+
+                items = Object.keys(CONTENT_FIELDS).map(function (k) {
+                    if (r.values[k] !== undefined) {
+                        return {field: k, label: $t(CONTENT_FIELDS[k].label), value: r.values[k], isHtml: k !== 'name', source: r.source};
+                    }
+
+                    return action !== 'all' && old ? old.items.filter(function (i) { return i.field === k; })[0] : null;
+                }).filter(Boolean);
+
+                self.contentResult({info: r.agent + ', ' + (self.aiModelLabel() || r.model), items: items});
+            }).fail(function () {
+                self.aiError($t('The suggestions could not be generated.'));
+            }).always(function () {
+                self.aiBusy(false);
+            });
+        },
+
+        /**
+         * Fills a product form field (name, description, short_description) with a generated value; a Page Builder
+         * field gets it as an HTML Code element. Saving stays the editor's.
+         *
+         * @param {String} field
+         * @param {String} value cleaned on the server (plain text for the name, simple HTML otherwise)
+         */
+        aiPut: function (field, value) {
+            // By data scope: the index "name" is also used by the product grids of the form (related, upsell...).
+            var f = registry.get({ns: this.ns, dataScope: 'data.product.' + CONTENT_FIELDS[field].field});
+
+            if (!f || typeof f.value !== 'function') {
+                this.aiError($t('The product form field was not found.'));
+
+                return;
+            }
+
+            if (typeof f.isUseDefault === 'function' && f.isUseDefault()) {
+                f.isUseDefault(false);
+            }
+
+            if (field !== 'name' && typeof f.initPageBuilder === 'function') {
+                putPageBuilder(f, value);
+            } else {
+                f.value(value);
+            }
+        },
+
+        /**
+         * Copies a text to the clipboard (a hidden textarea and execCommand where the Clipboard API is missing).
+         *
+         * @param {String} text
+         * @returns {Boolean} false when the browser refused
+         */
+        aiCopy: function (text) {
+            var area = $('<textarea readonly></textarea>').css({position: 'fixed', top: 0, left: '-9999px'}).val(text),
+                done;
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text);
+
+                return true;
+            }
+
+            area.appendTo(document.body)[0].select();
+
+            try {
+                done = document.execCommand('copy');
+            } catch (e) {
+                done = false;
+            }
+
+            area.remove();
+
+            return done;
+        },
+
+        /** @param {Element} el the hidden modal content of the template */
+        aiPromptInit: function (el) {
+            this.promptEl = el;
+        },
+
+        /** Opens "Generate AI prompt"; its toggle starts as the rows' switches. */
+        aiPromptOpen: function () {
+            if (!this.promptModal) {
+                this.promptModal = $(this.promptEl).modal({
+                    title: $t('Generate AI prompt'),
+                    type: 'slide',
+                    modalClass: 'smc-ai-prompt-modal',
+                    buttons: []
+                });
+            }
+
+            this.promptTpl(this.tplMeta() || this.tplContent());
+            this.promptError('');
+            this.promptModal.modal('openModal');
+        },
+
+        /** Builds the prompt on the server (no AI call) for the ticked fields. */
+        aiPromptBuild: function () {
+            var ai = this.panel.ai,
+                fields = [],
+                self = this;
+
+            this.promptFields().forEach(function (k) {
+                fields = fields.concat(k === 'social' ? ['og_title', 'og_description'] : [k]);
+            });
+            this.promptError('');
+            this.promptCopied('');
+            this.promptApplied('');
+            this.aiBusy(true);
+            $.ajax({
+                url: ai.promptUrl,
+                type: 'POST',
+                dataType: 'json',
+                data: {form_key: window.FORM_KEY, id: ai.id, store: ai.store, agent: this.aiAgent(), fields: fields, template: this.promptTpl() ? 1 : 0}
+            }).done(function (r) {
+                if (!r || !r.ok) {
+                    self.promptError(r && r.error ? r.error : $t('The prompt could not be built.'));
+
+                    return;
+                }
+
+                self.promptText(r.text);
+            }).fail(function () {
+                self.promptError($t('The prompt could not be built.'));
+            }).always(function () {
+                self.aiBusy(false);
+            });
+        },
+
+        /** Copies the prompt; selects it when the browser refuses, so Ctrl+C still works. */
+        aiPromptCopy: function () {
+            var done = this.aiCopy(this.promptText());
+
+            if (!done) {
+                $(this.promptEl).find('.smc-ai-prompt-text').trigger('focus').trigger('select');
+            }
+
+            this.promptCopied(done ? $t('Copied.') : $t('Selected: press Ctrl+C to copy.'));
+        },
+
+        /** Cleans the pasted answer on the server and fills the SEO and product form fields with it (no save). */
+        aiPromptApply: function () {
+            var ai = this.panel.ai,
+                self = this;
+
+            this.promptError('');
+            this.promptApplied('');
+            this.aiBusy(true);
+            $.ajax({
+                url: ai.promptUrl,
+                type: 'POST',
+                dataType: 'json',
+                data: {form_key: window.FORM_KEY, answer: this.promptAnswer()}
+            }).done(function (r) {
+                if (!r || !r.ok) {
+                    self.promptError(r && r.error ? r.error : $t('The answer could not be read.'));
+
+                    return;
+                }
+
+                Object.keys(r.values).forEach(function (k) {
+                    if (PROMPT_META[k]) {
+                        self.aiApply(PROMPT_META[k], r.values[k]);
+                    } else if (CONTENT_FIELDS[k]) {
+                        self.aiPut(k, r.values[k]);
+                    }
+                });
+                self.promptApplied($t('Filled: %1').replace('%1', Object.keys(r.values).join(', ')));
+            }).fail(function () {
+                self.promptError($t('The answer could not be read.'));
             }).always(function () {
                 self.aiBusy(false);
             });

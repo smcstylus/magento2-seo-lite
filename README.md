@@ -79,7 +79,7 @@ Four sections in **Stores → Configuration → SMCstylus**, joined by a tab bar
   - Shipping, Returns
   - Trust block, FAQ, Image alt text, Automatic 301 for products
 - **SEO — AI & templates**
-  - AI (provider, model, agents, description instructions, images)
+  - AI (provider, model, agents, images), AI templates (one per panel button, extra product facts)
   - AI drafts, Fallback templates
 - **SEO — Integrations & tools**
   - Audit: content checks, 404 log, IndexNow, Google Search Console, Legacy cleanup
@@ -94,6 +94,7 @@ Four sections in **Stores → Configuration → SMCstylus**, joined by a tab bar
 - Edits the native URL key, meta title, description and keywords, plus focus keyphrase, robots, canonical, Open Graph and the translations of CMS pages and Blog entries.
 - Scores (coverage, length, keyphrase, relevance, social) and a Google and social preview update as you type.
 - The AI card suggests the title, description, keyphrase and social texts through the Main Core AI connectors; **Apply** fills the form, nothing is saved before **Save**.
+- On products, a second row (**Content**) writes the product name, description and short description (**Put in field**, Page Builder included), each row has a **Use template** switch for the store view's AI templates, and **Generate AI prompt** builds a prompt to paste into a chat assistant, then applies its answer.
 - Switch: **Where the SMCstylus SEO panel is used** (SEO — General). AI needs SeoLite allowed in **Main Core → AI Connectors**.
 
 <a href="media/readme/ai-card.png"><img src="media/readme/ai-card.png" alt="The AI card after Generate all: three suggestions each for the SEO title, meta description, focus keyphrase and Open Graph texts, with their length and an Apply button" width="900"></a>

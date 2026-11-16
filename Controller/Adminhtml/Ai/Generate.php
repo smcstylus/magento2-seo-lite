@@ -64,6 +64,7 @@ class Generate extends AbstractAi
                 'agent' => max(0, (int)$r->getParam('agent')),
                 'name' => (string)$r->getParam('name'),
                 'current' => (array)$r->getParam('current', []),
+                'template' => (bool)$r->getParam('template'),
             ]));
         } catch (AiException $e) {
             return $result->setData(['ok' => false, 'error' => $e->getMessage(), 'code' => $e->errorCode]);

@@ -3,6 +3,21 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.8.0] - 2026-11-16
+
+Requires SMCstylus Main Core 1.30.2 (unchanged).
+
+### Added
+
+- Product SEO panel: the AI buttons in two rows. **Metadata** (Generate all, Title, Description = meta description, Keyphrase, Social, Improve existing, 3 variants) and **Content** (Generate all, Title = product name, Description, Short description), each row with a **Use template** switch remembered per admin user in the browser (default off). Content results are shown as a preview with **Put in field**, **Copy** and **Again**; Put in field fills the product form (with Page Builder, the description becomes an HTML Code element and the stage is rebuilt from it), nothing is saved before Save. Each result says which store view and which templates were used. Categories and other pages keep the panel as it was.
+- **Generate AI prompt** (products): a window with the Metadata and Content fields to tick and a Use template toggle builds, without any AI call, a prompt for a chat assistant for this product and store view (data block, page URL, image links, one task per field, a JSON object answer). **Copy** copies it; **Paste the answer** + **Apply** reads the assistant's JSON, cleans every value like a draft and fills the SEO fields and the product form, without saving.
+- Settings **AI templates** (SEO — AI & templates, store view scope): one template per button (Metadata: SEO title, Meta description, Focus keyphrase, Social; Content: Product name, Product description, Short description). Empty = the built-in prompt. The public module ships them empty.
+- **Extra product facts** (AI templates group): product attributes given to every AI prompt of a product (panel, drafts, exports) even when they are not visible on the storefront, e.g. coverage per box.
+
+### Changed
+
+- "Product description instructions" moved to **Content: Product description** (`smc_seolite/ai_templates/content_description`); a data patch copies every scope's value, and the old path is still read while the new one is not set. AI description drafts and "Export descriptions for ChatGPT" keep using it.
+
 ## [1.7.1] - 2026-11-14
 
 Requires SMCstylus Main Core 1.30.2 (unchanged).

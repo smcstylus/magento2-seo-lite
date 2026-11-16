@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace SMCstylus\SeoLite\Model\Ai;
 
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\UrlInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use SMCstylus\SeoLite\Model\Config;
@@ -120,6 +121,78 @@ class ManualDrafts
             ''
         );
         return ['text' => implode("\n", $out), 'count' => $count];
+    }
+
+    /**
+     * "Generate AI prompt" of the product panel: the same data block as export() (with page URL and image links)
+     * for one product and store view, a task for each chosen field (template or built-in) and a JSON object answer.
+     * No AI call is made.
+     *
+     * @param int $id product id
+     * @param int $storeId 0 = the default store view
+     * @param list<string> $fields PromptBuilder::SINGLE_FIELDS keys; others are left out
+     * @param bool $useTemplates the store view's AI templates, else the built-in tasks
+     * @param int $agent index of the panel's agent (tone and limits)
+     * @return string
+     * @throws LocalizedException no field chosen, or the product is not saved
+     */
+    public function productPrompt(int $id, int $storeId, array $fields, bool $useTemplates, int $agent = 0): string
+    {
+        $fields = array_values(array_intersect(array_keys(PromptBuilder::SINGLE_FIELDS), $fields));
+        if (!$fields) {
+            throw new LocalizedException(__('Choose at least one field.'));
+        }
+        $storeId = $storeId > 0 ? $storeId : (int)$this->storeManager->getDefaultStoreView()->getId();
+        $ctx = $this->suggestions->draftContext('product', $id, 'description', $storeId);
+        if ($ctx['name'] === '') {
+            throw new LocalizedException(__('Save the product first: the AI reads its saved data.'));
+        }
+        $base = $this->config->aiExportBaseUrl($storeId);
+        $extra = [];
+        $path = $this->requestPath('product', $id, $storeId);
+        if ($path !== '') {
+            $extra[] = 'Page URL: ' . ($base !== '' ? $base : (string)$this->storeManager->getStore($storeId)->getBaseUrl(UrlInterface::URL_TYPE_WEB, true)) . $path;
+        }
+        $urls = [];
+        if (in_array('description', $fields, true)) {
+            $urls = array_map(fn ($i) => $this->images->publicUrl($i['file'], $storeId, $base), array_slice($this->images->images($id, $storeId), 0, $this->config->aiDescriptionImages($storeId)));
+        }
+        if ($urls) {
+            $extra[] = 'Image links: ' . implode(' ', $urls);
+        }
+        $agents = $this->suggestions->agents();
+        $locale = $this->suggestions->locale($storeId);
+        return $this->prompts->fields([
+            'fields' => $fields,
+            'templates' => $useTemplates ? $this->suggestions->templates($storeId) : [],
+            'language' => $this->suggestions->language($locale, 'en'),
+            'locale' => $locale,
+            'context' => $ctx,
+            'agent' => $agents[$agent] ?? $agents[0],
+            'images' => count($urls),
+            'linked' => true,
+            'extra' => $extra,
+        ]);
+    }
+
+    /**
+     * The values of an assistant's answer to productPrompt(), each cleaned for its field like a draft; keys not asked
+     * for by productPrompt() and unusable values are left out.
+     *
+     * @param string $raw
+     * @return array<string,string> SINGLE_FIELDS key => cleaned value
+     */
+    public static function answer(string $raw): array
+    {
+        $data = Suggestions::json($raw) ?? [];
+        $out = [];
+        foreach (array_keys(PromptBuilder::SINGLE_FIELDS) as $key) {
+            $value = DraftApplier::clean($key, $data[$key] ?? '');
+            if ($value !== '') {
+                $out[$key] = $value;
+            }
+        }
+        return $out;
     }
 
     /**

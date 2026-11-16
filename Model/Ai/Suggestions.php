@@ -45,6 +45,23 @@ class Suggestions
         'blog_topic' => ['SMCstylus_Blog::topic'],
     ];
     private const CURRENT = ['title', 'description', 'keyphrase', 'og_title', 'og_description'];
+    /** Content action of the panel => fields it asks for (PromptBuilder::SINGLE_FIELDS keys). */
+    public const CONTENT_ACTIONS = [
+        'all' => ['name', 'description', 'short_description'],
+        'name' => ['name'],
+        'description' => ['description'],
+        'short_description' => ['short_description'],
+    ];
+    /** AI template key => its name in the "template in use" line of the panel. */
+    private const TEMPLATE_LABELS = [
+        'meta_title' => 'SEO title',
+        'meta_description' => 'Meta description',
+        'keyphrase' => 'Focus keyphrase',
+        'social' => 'Social',
+        'content_name' => 'Product name',
+        'content_description' => 'Description',
+        'content_short_description' => 'Short description',
+    ];
 
     /** @var AiService */
     private AiService $ai;
@@ -113,6 +130,13 @@ class Suggestions
             'on' => false,
             'reason' => 'off',
             'offUrl' => $this->backendUrl->getUrl('adminhtml/system_config/edit', ['section' => 'smc_main_core']),
+            // Products only: the Content row, the template switches and "Generate AI prompt" (no AI call, so also
+            // while AI is off).
+            'product' => $type === 'product',
+            'promptUrl' => $type === 'product' ? $this->backendUrl->getUrl('smcseolite/ai/prompt') : '',
+            'type' => $type,
+            'id' => $id,
+            'store' => $storeId,
         ];
         $providers = [];
         foreach ($this->ai->listProviders() as $p) {
@@ -145,6 +169,7 @@ class Suggestions
             'reason' => '',
             'url' => $this->backendUrl->getUrl('smcseolite/ai/generate'),
             'modelsUrl' => $this->backendUrl->getUrl('smcseolite/ai/models'),
+            'contentUrl' => $this->backendUrl->getUrl('smcseolite/ai/content'),
             'providers' => array_values($providers),
             'provider' => $provider,
             // Only the selected one: the full list is fetched by the card when it opens (no provider call on render).
@@ -178,8 +203,9 @@ class Suggestions
     }
 
     /**
-     * @param array{type:string,id:int,store:int,action:string,provider:string,model:string,agent:int,name:string,current:array,reasoning?:string} $req
-     * @return array{suggestions:array<string,list<string>>,limits:array,agent:string,provider:string,model:string}
+     * @param array{type:string,id:int,store:int,action:string,provider:string,model:string,agent:int,name:string,current:array,reasoning?:string,template?:bool} $req
+     *        template: send the store view's AI templates (products only; the Metadata row's switch)
+     * @return array{suggestions:array<string,list<string>>,limits:array,agent:string,provider:string,model:string,source:string}
      * @throws AiException
      * @throws LocalizedException bad request, or the model answered with nothing usable
      */
@@ -192,6 +218,8 @@ class Suggestions
         $agent = $agents[$req['agent']] ?? $agents[0];
         $store = $this->store($req['store']);
         $locale = $this->locale($store->getId());
+        $useTemplates = !empty($req['template']) && $req['type'] === 'product';
+        $templates = $useTemplates ? $this->templates((int)$store->getId()) : [];
         $current = [];
         foreach (self::CURRENT as $k) {
             $v = $req['current'][$k] ?? '';
@@ -206,6 +234,7 @@ class Suggestions
             'name' => mb_substr($this->prompts->clean($req['name']), 0, 300),
             'context' => $this->prompts->context($req['type'], $req['id'], (int)$store->getId()),
             'current' => $current,
+            'templates' => $templates,
         ]);
         $keys = PromptBuilder::ACTIONS[$req['action']];
         try {
@@ -227,7 +256,156 @@ class Suggestions
             throw new LocalizedException(__('The model did not return usable suggestions. Try again or pick another model.'));
         }
         return ['suggestions' => $suggestions, 'limits' => ['max_title' => $agent['max_title'], 'max_description' => $agent['max_description']],
-            'agent' => $agent['name'], 'provider' => $req['provider'], 'model' => $req['model']];
+            'agent' => $agent['name'], 'provider' => $req['provider'], 'model' => $req['model'],
+            'source' => $this->source(array_map(static fn ($k) => PromptBuilder::META_TEMPLATES[$k], $keys), $templates, $store)];
+    }
+
+    /**
+     * The panel's Content row: product name, description and short description generated on the spot, cleaned like
+     * a draft (DraftApplier::clean()). Saves nothing: the editor puts a value in the form field and presses Save.
+     * "all" asks for the three in one call; a key missing from that answer is asked again alone, once.
+     *
+     * @param array{id:int,store:int,action:string,provider:string,model:string,agent:int,reasoning?:string,template?:bool} $req
+     * @return array{values:array<string,string>,agent:string,provider:string,model:string,source:string}
+     * @throws AiException
+     * @throws LocalizedException bad request, unsaved product, or the model answered with nothing usable
+     */
+    public function content(array $req): array
+    {
+        $fields = self::CONTENT_ACTIONS[$req['action']] ?? null;
+        if ($fields === null) {
+            throw new LocalizedException(__('Unknown request.'));
+        }
+        $agents = $this->agents();
+        $agent = $agents[$req['agent']] ?? $agents[0];
+        $store = $this->store($req['store']);
+        $sid = (int)$store->getId();
+        $context = $this->draftContext('product', $req['id'], 'description', $sid);
+        if ($context['name'] === '') {
+            throw new LocalizedException(__('Save the product first: the AI reads its saved data.'));
+        }
+        $templates = !empty($req['template']) ? $this->templates($sid) : [];
+        $locale = $this->locale($sid);
+        $provider = $req['provider'] !== '' ? $req['provider'] : null;
+        $model = $req['model'] !== '' ? $req['model'] : null;
+        $options = ['temperature' => 0.7,
+            'reasoning' => in_array($req['reasoning'] ?? '', Reasoning::VALUES, true) ? $req['reasoning'] : $this->config->aiReasoning()];
+        $call = fn (array $ask): array => $this->contentCall($ask, $req['id'], $sid, $agent, $context, $templates, $locale, $provider, $model, $options);
+        $answer = count($fields) > 1 ? $call($fields) : [];
+        $values = [];
+        foreach ($fields as $field) {
+            $value = ($answer[$field] ?? '') !== '' ? $answer[$field] : $call([$field])[$field];
+            if ($value !== '') {
+                $values[$field] = $value;
+            }
+        }
+        if (!$values) {
+            throw new LocalizedException(__('The model did not return usable suggestions. Try again or pick another model.'));
+        }
+        return ['values' => $values, 'agent' => (string)$agent['name'],
+            'provider' => (string)$provider, 'model' => (string)$model,
+            'source' => $this->source(array_map(static fn ($f) => PromptBuilder::SINGLE_FIELDS[$f], $fields), $templates, $store)];
+    }
+
+    /**
+     * One Content call; the description gets the product images of "Images sent with product description drafts".
+     *
+     * @param list<string> $fields
+     * @param int $id
+     * @param int $sid
+     * @param array $agent
+     * @param array $context
+     * @param array<string,string> $templates
+     * @param string $locale
+     * @param string|null $provider
+     * @param string|null $model
+     * @param array $options
+     * @return array<string,string> cleaned values by field ('' = unusable)
+     * @throws AiException
+     */
+    private function contentCall(array $fields, int $id, int $sid, array $agent, array $context, array $templates, string $locale, ?string $provider, ?string $model, array $options): array
+    {
+        $in = ['fields' => $fields, 'templates' => $templates, 'agent' => $agent, 'context' => $context, 'locale' => $locale,
+            'language' => $this->language($locale, 'en')];
+        [$uris, $files] = in_array('description', $fields, true) ? $this->productImages($id, $sid, $this->config->aiDescriptionImages($sid)) : [[], []];
+        $options['max_tokens'] = in_array('description', $fields, true) ? 3500 : 800;
+        try {
+            $raw = $this->ask($this->prompts->fields($in + ['images' => count($uris)]), (string)$provider, $model, $options, $uris, $files, $sid,
+                fn () => $this->prompts->fields($in + ['images' => 0]))['text'];
+        } catch (AiException $e) {
+            if ($e->errorCode !== 'bad_response') {
+                throw $e;
+            }
+            throw new AiException('bad_response', __('The model returned no text. Reasoning models can spend the whole budget thinking: choose a non-reasoning model in the AI card or in SeoLite settings.'), $e);
+        }
+        $data = self::json($raw) ?? self::unclosed($raw, $fields);
+        $out = [];
+        foreach ($fields as $field) {
+            $out[$field] = DraftApplier::clean($field, $data[$field] ?? '');
+        }
+        return $out;
+    }
+
+    /**
+     * The value of a one-key answer whose JSON the model left unclosed ({"description": "<p>... without the closing
+     * quote or brace), which free models often do after a long text.
+     *
+     * @param string $raw
+     * @param list<string> $fields
+     * @return array<string,string> [] when it is not such an answer
+     */
+    public static function unclosed(string $raw, array $fields): array
+    {
+        if (count($fields) !== 1 || !preg_match('/"' . preg_quote($fields[0], '/') . '"\s*:\s*"(.*)$/s', $raw, $m)) {
+            return [];
+        }
+        $text = (string)preg_replace('/"?\s*}?\s*(```)?\s*$/', '', $m[1]);
+        $value = json_decode('"' . $text . '"');
+        return [$fields[0] => is_string($value) ? $value : stripcslashes($text)];
+    }
+
+    /**
+     * The store view's AI templates (Config::AI_TEMPLATES => text, '' = built-in).
+     *
+     * @param int $storeId
+     * @return array<string,string>
+     */
+    public function templates(int $storeId): array
+    {
+        $out = [];
+        foreach (Config::AI_TEMPLATES as $key) {
+            $out[$key] = $this->config->aiTemplate($key, $storeId);
+        }
+        return $out;
+    }
+
+    /**
+     * The "template in use" line of a result: store view, then which fields used a template and which the built-in.
+     *
+     * @param list<string> $keys template keys of the request
+     * @param array<string,string> $templates those sent ([] = switch off)
+     * @param \Magento\Store\Api\Data\StoreInterface $store
+     * @return string
+     */
+    private function source(array $keys, array $templates, $store): string
+    {
+        $used = [];
+        $builtIn = [];
+        foreach (array_unique($keys) as $key) {
+            if (($templates[$key] ?? '') !== '') {
+                $used[] = (string)__(self::TEMPLATE_LABELS[$key]);
+            } else {
+                $builtIn[] = (string)__(self::TEMPLATE_LABELS[$key]);
+            }
+        }
+        $parts = [(string)__('Store view %1', strtoupper((string)$store->getCode()))];
+        if ($used) {
+            $parts[] = (string)__('template: %1', implode(', ', $used));
+        }
+        if ($builtIn) {
+            $parts[] = (string)__('built-in: %1', implode(', ', $builtIn));
+        }
+        return implode(' · ', $parts);
     }
 
     /**
@@ -275,18 +453,7 @@ class Suggestions
         }
         if ($field === 'description') {
             $in['template'] = $this->config->aiDescriptionTemplate($type, $sid);
-            $want = $type === 'product' && $images ? $this->config->aiDescriptionImages($sid) : 0;
-            // The first readable enabled images in gallery order (the main image first).
-            foreach ($want ? $this->images->images($id, $sid) : [] as $image) {
-                if (count($uris) >= $want) {
-                    break;
-                }
-                $uri = $this->images->dataUri($image['file']);
-                if ($uri !== null) {
-                    $uris[] = $uri;
-                    $files[] = $image['file'];
-                }
-            }
+            [$uris, $files] = $this->productImages($id, $sid, $type === 'product' && $images ? $this->config->aiDescriptionImages($sid) : 0);
             $in['images'] = count($uris);
         }
         $meta = ['meta_title' => 'title', 'meta_description' => 'description'][$field] ?? null;
@@ -295,25 +462,13 @@ class Suggestions
             : $this->prompts->draft($in);
         $options = ['temperature' => 0.7, 'reasoning' => $this->config->aiReasoning(),
             'max_tokens' => ['faq' => 2000, 'description' => ($in['template'] ?? '') !== '' ? 3000 : 1500, 'image_alt' => 400][$field] ?? 1000];
-        $withImages = static fn (array $list): array => $list ? ['images' => $list] : [];
-        $detail = $uris ? ['image_detail' => $this->config->aiImageDetail($sid)] : [];
-        $links = $uris && $this->config->aiImageMode($sid) === 'link'
-            ? array_map(fn ($f) => $this->images->publicUrl($f, $sid, $this->config->aiExportBaseUrl($sid)), $files) : [];
-        // Links: Main Core sends the embedded copies itself when the provider refuses the URLs (HTTP 4xx).
-        $result = $this->ai->generate(self::CALLER, $prompt, $provider, $model ?: null, $options + $detail
-            + ($links ? ['images' => $links, 'image_fallback' => $uris] : $withImages($uris)));
-        $vision = (bool)($result['vision'] ?? false);
-        if ($links && !$vision) {
-            // The links were dropped without an error (vision false): the same images embedded.
-            $result = $this->ai->generate(self::CALLER, $prompt, $provider, $model ?: null, $options + $detail + $withImages($uris));
-            $vision = (bool)($result['vision'] ?? false);
-        }
-        if ($uris && !$vision) {
+        $result = $this->ask($prompt, $provider, $model ?: null, $options, $uris, $files, $sid, function () use ($in): string {
             // The provider or model did not look at the images: ask again without pretending they are attached.
             $in['image']['attached'] = false;
             $in['images'] = 0;
-            $result = $this->ai->generate(self::CALLER, $this->prompts->draft($in), $provider, $model ?: null, $options);
-        }
+            return $this->prompts->draft($in);
+        });
+        $vision = $result['vision'];
         $raw = (string)($result['text'] ?? '');
         if ($meta !== null) {
             $key = PromptBuilder::ACTIONS[$meta][0];
@@ -327,6 +482,70 @@ class Suggestions
         }
         return ['value' => $value, 'name' => $context['name'], 'provider' => $provider, 'model' => $model,
             'agent' => (string)$agent['name'], 'vision' => $vision, 'image_sent' => $uris !== []];
+    }
+
+    /**
+     * The first $want readable enabled gallery images of a product in the store view, in gallery order (the main
+     * image first), as data URIs, with their files.
+     *
+     * @param int $id
+     * @param int $sid
+     * @param int $want 0 = none
+     * @return array{0:list<string>,1:list<string>} data URIs, files
+     */
+    private function productImages(int $id, int $sid, int $want): array
+    {
+        $uris = [];
+        $files = [];
+        foreach ($want > 0 ? $this->images->images($id, $sid) : [] as $image) {
+            if (count($uris) >= $want) {
+                break;
+            }
+            $uri = $this->images->dataUri($image['file']);
+            if ($uri !== null) {
+                $uris[] = $uri;
+                $files[] = $image['file'];
+            }
+        }
+        return [$uris, $files];
+    }
+
+    /**
+     * One call to Main Core with the images as the settings say (links on the public URL, or embedded): links the
+     * provider drops are sent again embedded; when the model did not look at the images at all, $textOnly() gives the
+     * prompt sent once more without them.
+     *
+     * @param string $prompt
+     * @param string $provider '' = Main Core's default
+     * @param string|null $model
+     * @param array $options
+     * @param list<string> $uris data URIs
+     * @param list<string> $files their files
+     * @param int $sid
+     * @param callable():string $textOnly
+     * @return array{text:string,vision:bool}
+     * @throws AiException
+     */
+    private function ask(string $prompt, string $provider, ?string $model, array $options, array $uris, array $files, int $sid, callable $textOnly): array
+    {
+        $provider = $provider !== '' ? $provider : null;
+        $withImages = static fn (array $list): array => $list ? ['images' => $list] : [];
+        $detail = $uris ? ['image_detail' => $this->config->aiImageDetail($sid)] : [];
+        $links = $uris && $this->config->aiImageMode($sid) === 'link'
+            ? array_map(fn ($f) => $this->images->publicUrl($f, $sid, $this->config->aiExportBaseUrl($sid)), $files) : [];
+        // Links: Main Core sends the embedded copies itself when the provider refuses the URLs (HTTP 4xx).
+        $result = $this->ai->generate(self::CALLER, $prompt, $provider, $model, $options + $detail
+            + ($links ? ['images' => $links, 'image_fallback' => $uris] : $withImages($uris)));
+        $vision = (bool)($result['vision'] ?? false);
+        if ($links && !$vision) {
+            // The links were dropped without an error (vision false): the same images embedded.
+            $result = $this->ai->generate(self::CALLER, $prompt, $provider, $model, $options + $detail + $withImages($uris));
+            $vision = (bool)($result['vision'] ?? false);
+        }
+        if ($uris && !$vision) {
+            $result = $this->ai->generate(self::CALLER, $textOnly(), $provider, $model, $options);
+        }
+        return ['text' => (string)($result['text'] ?? ''), 'vision' => $vision];
     }
 
     /**
@@ -464,7 +683,7 @@ class Suggestions
      *
      * @return list<array{name:string,instructions:string,tone:string,max_title:int,max_description:int}>
      */
-    private function agents(): array
+    public function agents(): array
     {
         $out = [];
         foreach ($this->config->aiAgents() ?: [['name' => (string)__('Balanced SEO'), 'instructions' => '', 'tone' => '', 'max_title' => '', 'max_description' => '']] as $a) {

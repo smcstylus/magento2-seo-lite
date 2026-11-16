@@ -526,11 +526,6 @@
                     <backend_model>Magento\Config\Model\Config\Backend\Serialized\ArraySerialized</backend_model>
                     <comment><![CDATA[The AI language is always the store view locale. Each agent is a set of instructions the panel can use.]]></comment>
                 </field>
-                <field id="description_product" translate="label comment" type="textarea" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
-                    <label>Product description instructions</label>
-                    <config_path>smc_seolite/ai/description_product</config_path>
-                    <comment><![CDATA[Used by AI description drafts of products in this store view: structure, sections, bullets, tone, closing call to action, and any shop-wide statement (delivery, origin) the text may contain. Write it in the store view's language. Product facts (dimensions, quantities, coverage, material) always come from the product's attributes and text; the model is told never to invent a figure. Empty: the built-in prompt.]]></comment>
-                </field>
                 <field id="description_category" translate="label comment" type="textarea" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Category description instructions</label>
                     <config_path>smc_seolite/ai/description_category</config_path>
@@ -559,6 +554,46 @@
                     <config_path>smc_seolite/ai/export_base_url</config_path>
                     <validate>validate-url</validate>
                     <comment><![CDATA[Base of the image and page links in "Export descriptions for ChatGPT" (Audit grid), e.g. https://www.example.com/. A chat assistant can only open public links: on a test copy of the shop, enter the live site's address. Empty: this store view's secure base URL.]]></comment>
+                </field>
+            </group>
+            <group id="ai_templates" translate="label comment" sortOrder="90.5" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>AI templates</label>
+                <comment><![CDATA[Instructions for each AI button of the product SEO panel, per store view, written in the store view's language. A button sends its template only while the "Use template" switch of its row (Metadata or Content) is on; an empty template, or the switch off, keeps the built-in prompt. Placeholders such as [Model] are filled by the model from the product data; every figure must come from the data, the model is told never to invent one. "Generate AI prompt" in the panel uses the same templates.]]></comment>
+                <field id="meta_title" translate="label" type="textarea" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Metadata: SEO title</label>
+                    <config_path>smc_seolite/ai_templates/meta_title</config_path>
+                </field>
+                <field id="meta_description" translate="label" type="textarea" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Metadata: Meta description</label>
+                    <config_path>smc_seolite/ai_templates/meta_description</config_path>
+                </field>
+                <field id="keyphrase" translate="label" type="textarea" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Metadata: Focus keyphrase</label>
+                    <config_path>smc_seolite/ai_templates/keyphrase</config_path>
+                </field>
+                <field id="social" translate="label" type="textarea" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Metadata: Social (Open Graph title and description)</label>
+                    <config_path>smc_seolite/ai_templates/social</config_path>
+                </field>
+                <field id="content_name" translate="label" type="textarea" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Content: Product name</label>
+                    <config_path>smc_seolite/ai_templates/content_name</config_path>
+                </field>
+                <field id="content_description" translate="label comment" type="textarea" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Content: Product description</label>
+                    <config_path>smc_seolite/ai_templates/content_description</config_path>
+                    <comment><![CDATA[Also used by AI description drafts of products and by "Export descriptions for ChatGPT" (whatever the switch): structure, sections, bullets, tone, closing call to action, and any shop-wide statement (delivery, origin) the text may contain. Product facts (dimensions, quantities, coverage, material) always come from the product's attributes and text; the model is told never to invent a figure. Empty: the built-in prompt.]]></comment>
+                </field>
+                <field id="content_short_description" translate="label" type="textarea" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Content: Short description</label>
+                    <config_path>smc_seolite/ai_templates/content_short_description</config_path>
+                </field>
+                <field id="fact_attributes" translate="label comment" type="multiselect" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Extra product facts</label>
+                    <config_path>smc_seolite/ai_templates/fact_attributes</config_path>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\FactAttributes</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment><![CDATA[Attributes given to every AI prompt of a product (panel, drafts, exports) even when they are not visible on the storefront, e.g. coverage, pieces or weight per box. The model reads the store view label of the attribute: put the unit in the label (e.g. "Length (cm)") so it never guesses one.]]></comment>
                 </field>
             </group>
             <group id="ai_bulk" translate="label comment" sortOrder="91" showInDefault="1">
