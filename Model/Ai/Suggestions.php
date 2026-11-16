@@ -704,6 +704,31 @@ class Suggestions
     }
 
     /**
+     * The /llms.txt summary of a store view: one or two plain sentences in its language, from its current llms.txt.
+     *
+     * @param int $storeId
+     * @param string $llmsTxt the store view's current /llms.txt
+     * @return string
+     * @throws AiException
+     */
+    public function llmsSummary(int $storeId, string $llmsTxt): string
+    {
+        [$provider, $model] = $this->pick();
+        $language = $this->language($this->locale($storeId), 'en');
+        $prompt = "Below is the llms.txt file of an online store (a Markdown guide for AI assistants).\n"
+            . "Write its summary line: one or two sentences, at most 300 characters, in $language, saying who the store is, "
+            . "what it sells and to whom. Plain text only: no Markdown, no quotes, no line breaks, no marketing superlatives, "
+            . "nothing that is not in the file. Answer with the summary and nothing else.\n\n---\n" . mb_substr($llmsTxt, 0, 12000);
+        $text = $this->ai->generateText(self::CALLER, $prompt, $provider, $model ?: null,
+            ['temperature' => 0.4, 'max_tokens' => 400, 'reasoning' => $this->config->aiReasoning()]);
+        $text = trim((string)preg_replace('/\s+/u', ' ', trim($text, " \t\n\r\"'«»„”")));
+        if ($text === '') {
+            throw new AiException('bad_response', __('The model returned no text. Reasoning models can spend the whole budget thinking: choose a non-reasoning model in the AI card or in SeoLite settings.'));
+        }
+        return $text;
+    }
+
+    /**
      * @param int|string $storeId
      * @return string e.g. ro_RO
      */

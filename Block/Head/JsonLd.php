@@ -27,7 +27,8 @@ use SMCstylus\SeoLite\Model\Schema\ProductBuilder;
 use SMCstylus\SeoLite\Model\Schema\WebSiteBuilder;
 
 /**
- * One @graph per page. Organization and WebSite on the home page only; Product on product pages; BlogPosting on Blog
+ * One @graph per page. Organization and WebSite on the home page (full) and, with "Site-wide", on every other page
+ * (compact Organization); Product on product pages; BlogPosting on Blog
  * posts; BreadcrumbList on every page that has a trail (not on the home page); FAQPage from the product's or category's
  * own questions while the FAQ block is on the page (never from the general CMS block; inside that block, display modes
  * "prepend"/"replace", the FAQPage is in the body instead).
@@ -102,9 +103,11 @@ class JsonLd extends AbstractBlock
     protected function _toHtml(): string
     {
         $sid = (int)$this->storeManager->getStore()->getId();
-        if ($this->getRequest()->getFullActionName() === 'cms_index_index') {
+        $home = $this->getRequest()->getFullActionName() === 'cms_index_index';
+        if ($home || $this->config->schemaSiteWide($sid)) {
             if ($this->config->schemaOn('organization', $sid)) {
-                $this->graph->add($this->organization->build());
+                // Full (address, contact, return and shipping policies) on the home page only.
+                $this->graph->add($this->organization->build(!$home));
             }
             if ($this->config->schemaOn('website', $sid)) {
                 $this->graph->add($this->website->build());

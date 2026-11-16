@@ -3,6 +3,16 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.9.0] - 2026-11-16
+
+Requires SMCstylus Main Core 1.30.2 (unchanged).
+
+### Added
+
+- **llms.txt**: each store view answers `/llms.txt` with a Markdown guide for AI assistants (llmstxt.org format): organization name, summary (setting, else the home page's meta description), optional extra details, then the menu categories (two levels, with their meta descriptions), the chosen CMS pages, the Blog categories, the contact data of the Organization schema and the XML sitemaps; each section has its own switch. Built on request, cached a day, refreshed when its settings are saved. Settings group **LLMs.txt** (SEO — Integrations & tools, per store view, off by default) with **Write with AI** for the summary; preview page **SMCstylus Tools → SEO → LLMs.txt**.
+- **FAQPage on CMS pages**: elements with the class `smcseo-faq-q` are questions and the n-th `smcseo-faq-a` is the answer; the page gets a FAQPage of those pairs as shown (any other FAQPage on the page is removed). Uses the existing **FAQPage** schema switch.
+- **Organization and WebSite on every page** (Schema, default Yes): the full Organization stays on the home page, the other pages get the compact one (name, URL, logo) and the WebSite. No = home page only, as before.
+
 ## [1.8.0] - 2026-11-16
 
 Requires SMCstylus Main Core 1.30.2 (unchanged).

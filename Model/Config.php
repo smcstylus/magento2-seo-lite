@@ -300,6 +300,47 @@ class Config
     }
 
     /**
+     * /llms.txt switch of a store view (its own switch, independent of the module's General switch).
+     *
+     * @param int|null $store
+     * @return bool
+     */
+    public function llmsOn(?int $store = null): bool
+    {
+        return $this->flag('llms/enabled', $store);
+    }
+
+    /**
+     * /llms.txt settings of a store view.
+     *
+     * @param int|null $store
+     * @return array{summary:string,details:string,categories:bool,cms_pages:list<int>,blog:bool,contact:bool,sitemap:bool}
+     */
+    public function llms(?int $store = null): array
+    {
+        return [
+            'summary' => trim($this->value('llms/summary', $store)),
+            'details' => trim($this->value('llms/details', $store)),
+            'categories' => $this->flag('llms/categories', $store),
+            'cms_pages' => array_values(array_filter(array_map('intval', explode(',', $this->value('llms/cms_pages', $store))))),
+            'blog' => $this->flag('llms/blog', $store),
+            'contact' => $this->flag('llms/contact', $store),
+            'sitemap' => $this->flag('llms/sitemap', $store),
+        ];
+    }
+
+    /**
+     * Organization and WebSite on every page (compact outside the home page) instead of the home page only.
+     *
+     * @param int|null $store
+     * @return bool
+     */
+    public function schemaSiteWide(?int $store = null): bool
+    {
+        return $this->flag('schema/site_wide', $store);
+    }
+
+    /**
      * The IndexNow key (one for the installation, default scope); '' when none is valid. Never log it.
      *
      * @return string

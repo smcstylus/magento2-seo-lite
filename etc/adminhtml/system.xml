@@ -180,12 +180,17 @@
                 <field id="organization" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Organization</label>
                     <config_path>smc_seolite/schema/organization</config_path>
-                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[On the home page, with return and shipping policies.]]></comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[On the home page, with return and shipping policies; on the other pages (see "Site-wide") name, URL and logo only.]]></comment>
                 </field>
                 <field id="website" translate="label comment" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>WebSite</label>
                     <config_path>smc_seolite/schema/website</config_path>
-                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Home page only: name and URL (no SearchAction; Google removed it).]]></comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Name and URL (no SearchAction; Google removed it).]]></comment>
+                </field>
+                <field id="site_wide" translate="label comment" type="select" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Organization and WebSite on every page</label>
+                    <config_path>smc_seolite/schema/site_wide</config_path>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[Yes: on every page (the full Organization stays on the home page, the other pages get a compact one). No: on the home page only.]]></comment>
                 </field>
                 <field id="product" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Product</label>
@@ -206,7 +211,7 @@
                 <field id="faq_page" translate="label comment" type="select" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>FAQPage</label>
                     <config_path>smc_seolite/schema/faq_page</config_path>
-                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[From the product's or category's own questions (FAQ group), only when they are shown on the page; never from the general FAQ block.]]></comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model><comment><![CDATA[From the product's or category's own questions (FAQ group), only when they are shown on the page; never from the general FAQ block. On CMS pages: from the elements marked with the classes smcseo-faq-q (question) and smcseo-faq-a (its answer), in page order, as shown on the page.]]></comment>
                 </field>
             </group>
             <group id="organization" translate="label comment" sortOrder="72" showInDefault="1" showInWebsite="1" showInStore="1">
@@ -696,6 +701,64 @@
                     <config_path>smc_seolite/search_console/test</config_path>
                     <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\GscTestButton</frontend_model>
                     <comment><![CDATA[Tests the key of Main Core > Google on every property of the store views where Search Console is on: save first.]]></comment>
+                </field>
+            </group>
+            <group id="llms" translate="label comment" sortOrder="96" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>LLMs.txt</label>
+                <comment><![CDATA[Serves https://your-host/llms.txt: a Markdown summary of the store view for AI assistants (format of llmstxt.org), built from the store's own data. Preview: SMCstylus Tools > SEO > LLMs.txt. Cached a day; saving these settings refreshes it at once. If the domain redirects visitors by country (GeoIPRedirect), exclude /llms.txt there.]]></comment>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable llms.txt</label>
+                    <config_path>smc_seolite/llms/enabled</config_path>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[Per store view. No: /llms.txt answers 404.]]></comment>
+                </field>
+                <field id="summary" translate="label comment" type="textarea" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Summary</label>
+                    <config_path>smc_seolite/llms/summary</config_path>
+                    <comment><![CDATA[One or two sentences: who you are and what you sell. Empty = the home page's meta description (else the default one).]]></comment>
+                </field>
+                <field id="summary_ai" translate="label comment" type="button" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label></label>
+                    <config_path>smc_seolite/llms/summary_ai</config_path>
+                    <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\LlmsSummaryButton</frontend_model>
+                    <comment><![CDATA[Writes a summary in the store view's language with the AI provider of SEO — AI, into the field above; nothing is saved until Save Config.]]></comment>
+                </field>
+                <field id="details" translate="label comment" type="textarea" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>More details</label>
+                    <config_path>smc_seolite/llms/details</config_path>
+                    <comment><![CDATA[Optional Markdown after the summary (delivery area, what makes you different...). No headings starting with "#".]]></comment>
+                </field>
+                <field id="categories" translate="label comment" type="select" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Categories</label>
+                    <config_path>smc_seolite/llms/categories</config_path>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[The menu categories of the store view, two levels, with their meta description.]]></comment>
+                </field>
+                <field id="cms_pages" translate="label comment" type="multiselect" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Pages</label>
+                    <config_path>smc_seolite/llms/cms_pages</config_path>
+                    <source_model>SMCstylus\SeoLite\Model\Config\Source\CmsPages</source_model>
+                    <can_be_empty>1</can_be_empty>
+                    <comment><![CDATA[CMS pages to list (delivery, returns, FAQ, contact...). Only those active in the store view are shown.]]></comment>
+                </field>
+                <field id="blog" translate="label comment" type="select" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Blog</label>
+                    <config_path>smc_seolite/llms/blog</config_path>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <frontend_model>SMCstylus\SeoLite\Block\Adminhtml\System\Config\BlogOnly</frontend_model>
+                    <comment><![CDATA[The blog and its categories. Shown only when SMCstylus Blog is installed.]]></comment>
+                </field>
+                <field id="contact" translate="label comment" type="select" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Contact</label>
+                    <config_path>smc_seolite/llms/contact</config_path>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[E-mail, phone and address, as in the Organization schema.]]></comment>
+                </field>
+                <field id="sitemap" translate="label comment" type="select" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Sitemap</label>
+                    <config_path>smc_seolite/llms/sitemap</config_path>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[The XML sitemaps of the store view (Marketing > Site Map).]]></comment>
                 </field>
             </group>
             <group id="indexnow" translate="label comment" sortOrder="97" showInDefault="1" showInWebsite="1" showInStore="1">

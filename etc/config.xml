@@ -107,6 +107,13 @@ utm_*</ignored_params>
                 <listing_enabled>0</listing_enabled>
                 <listing_template>{name}</listing_template>
             </image_alt>
+            <llms>
+                <enabled>0</enabled>
+                <categories>1</categories>
+                <blog>1</blog>
+                <contact>1</contact>
+                <sitemap>1</sitemap>
+            </llms>
             <faq>
                 <enabled>0</enabled>
                 <product>0</product>
@@ -123,6 +130,7 @@ utm_*</ignored_params>
             <schema>
                 <organization>1</organization>
                 <website>1</website>
+                <site_wide>1</site_wide>
                 <product>1</product>
                 <breadcrumb>1</breadcrumb>
                 <blog_posting>1</blog_posting>

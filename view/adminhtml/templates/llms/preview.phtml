@@ -1,0 +1,31 @@
+<?php
+/**
+ * SMCstylus_SeoLite – LLMs.txt page.
+ *
+ * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @license   MIT, see the LICENSE file
+ * @link      https://github.com/smcstylus/magento2-seo-lite
+ */
+
+/** @var \SMCstylus\SeoLite\Block\Adminhtml\Llms\Preview $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<div class="smc-llms">
+    <p>
+        <label for="smc-llms-store"><strong><?= $escaper->escapeHtml(__('Store view')) ?></strong></label>
+        <select id="smc-llms-store" class="admin__control-select" onchange="window.location.href=this.value">
+            <?php foreach ($block->stores() as $s): ?>
+                <option value="<?= $escaper->escapeHtmlAttr($s['url']) ?>"<?= $s['selected'] ? ' selected' : '' ?>><?= $escaper->escapeHtml($s['name']) ?></option>
+            <?php endforeach; ?>
+        </select>
+        &nbsp;<a href="<?= $escaper->escapeUrl($block->settingsUrl()) ?>"><?= $escaper->escapeHtml(__('Settings')) ?></a>
+    </p>
+    <?php if ($block->isOn()): ?>
+        <p class="message message-success"><?= $escaper->escapeHtml(__('Served at')) ?>
+            <a href="<?= $escaper->escapeUrl($block->publicUrl()) ?>" target="_blank" rel="noopener"><?= $escaper->escapeHtml($block->publicUrl()) ?></a></p>
+    <?php else: ?>
+        <p class="message message-notice"><?= $escaper->escapeHtml(__('Off for this store view: /llms.txt answers 404. This is what it would serve.')) ?></p>
+    <?php endif; ?>
+    <pre style="white-space:pre-wrap;background:#f8f8f8;border:1px solid #e3e3e3;padding:16px;max-width:1100px"><?= $escaper->escapeHtml($block->content()) ?></pre>
+</div>

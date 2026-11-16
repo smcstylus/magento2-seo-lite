@@ -12,7 +12,7 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
     <menu>
-        <!-- Order (Audit, Search Console, AI drafts, 404 log, Settings, Help, About) is also the tab bar order (MainCore ModuleNav).
+        <!-- Order (Audit, Search Console, AI drafts, 404 log, LLMs.txt, Settings, Help, About) is also the tab bar order (MainCore ModuleNav).
              Settings opens the first of the four config sections (SEO — General); the others are in its own tab bar. -->
         <add id="SMCstylus_SeoLite::section" title="SEO" module="SMCstylus_SeoLite"
              parent="SMCstylus_MainCore::root" sortOrder="400" resource="SMCstylus_SeoLite::seo"/>
@@ -28,6 +28,9 @@
         <add id="SMCstylus_SeoLite::not_found" title="404 log" module="SMCstylus_SeoLite"
              parent="SMCstylus_SeoLite::section" action="smcseolite/notfound/index"
              sortOrder="440" resource="SMCstylus_SeoLite::not_found"/>
+        <add id="SMCstylus_SeoLite::llms" title="LLMs.txt" module="SMCstylus_SeoLite"
+             parent="SMCstylus_SeoLite::section" action="smcseolite/llms/index"
+             sortOrder="450" resource="SMCstylus_SeoLite::settings_tools"/>
         <add id="SMCstylus_SeoLite::settings" title="Settings" module="SMCstylus_SeoLite"
              parent="SMCstylus_SeoLite::section" action="adminhtml/system_config/edit/section/smc_seolite"
              sortOrder="490" resource="SMCstylus_SeoLite::settings_general"/>

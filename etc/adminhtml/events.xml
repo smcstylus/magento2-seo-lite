@@ -32,6 +32,10 @@
     <event name="smcstylus_blog_topic_save_after">
         <observer name="smcstylus_seolite_save_meta" instance="SMCstylus\SeoLite\Observer\SaveEntityMeta"/>
     </event>
+    <!-- Saving SEO — Integrations & tools refreshes the cached /llms.txt of every store view. -->
+    <event name="admin_system_config_changed_section_smc_seolite_tools">
+        <observer name="smcstylus_seolite_purge_llms" instance="SMCstylus\SeoLite\Observer\PurgeLlmsTxt"/>
+    </event>
     <!-- The four Blog edit tabs (post, category, tag, topic) dispatch it after building their form. -->
     <event name="adminhtml_blog_edit_form_prepare_form">
         <observer name="smcstylus_seolite_blog_panel" instance="SMCstylus\SeoLite\Observer\BlogSeoPanel"/>

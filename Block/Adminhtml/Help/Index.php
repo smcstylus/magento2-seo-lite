@@ -76,6 +76,7 @@ class Index extends AbstractHelp
                         [(string)__('Automatic 301 for products'), (string)__('301 from disabled and from deleted products to their category or the home page (off by default).')],
                         [(string)__('Image alt text'), (string)__('Alt text from a template for product images without their own label, in the gallery and in listings (off by default).')],
                         [(string)__('FAQ'), (string)__('Questions and answers per product and category, the category\'s questions on product pages and a general CMS block (off by default).')],
+                        [(string)__('LLMs.txt'), (string)__('Serves /llms.txt, a Markdown summary of the store view for AI assistants (off by default): summary (or written with AI), more details, and which sections to list.')],
                         [(string)__('IndexNow'), (string)__('Tells IndexNow search engines about new and changed URLs (off by default); the key file and a new key.')],
                         [(string)__('Google Search Console'), (string)__('Clicks, impressions, CTR, position and top queries per page (off by default): property per store view, the opportunity threshold and a Test button.')],
                         [(string)__('Legacy cleanup'), (string)__('Read-only: the old SEO attributes removed at installation, and when.')],
@@ -110,7 +111,7 @@ class Index extends AbstractHelp
                         (string)__('Canonical: exactly one per page, without the query string (the page number is kept), or the override set in the panel. The theme\'s and the Blog\'s canonical are removed.'),
                         (string)__('hreflang: one set per page, the active store views of the same website, plus x-default. Nothing is written with fewer than two alternates. The theme\'s hreflang block is removed.'),
                         (string)__('Open Graph and twitter:card: from the panel, then the meta tags, then the name and image of the page, then the default image.'),
-                        (string)__('Schema: one JSON-LD graph per page: Organization and WebSite on the home page, Product with price, availability, shipping and returns on products, BreadcrumbList on every page type, BlogPosting on Blog posts. The theme\'s own schema is removed only for the types SeoLite outputs on that page; a type you turn off here stays as the theme made it.'),
+                        (string)__('Schema: one JSON-LD graph per page: Organization and WebSite on every page (full on the home page, compact elsewhere; or the home page only), Product with price, availability, shipping and returns on products, BreadcrumbList on every page type, BlogPosting on Blog posts. The theme\'s own schema is removed only for the types SeoLite outputs on that page; a type you turn off here stays as the theme made it.'),
                         (string)__('Pagination: page 2 and later keep ?p=N in the canonical when the URL also has tracking or sort parameters, and hreflang points to the same page in every language. Filtered pages point to the unfiltered page and get no hreflang.'),
                         (string)__('The "page not found" page gets noindex, follow.'),
                         (string)__('Image alt text: product images without their own label get an alt text from a template when the page is built; nothing is saved. Pages already in the full page cache show it after the cache is cleaned.'),
@@ -163,6 +164,7 @@ class Index extends AbstractHelp
                         (string)__('Product pages: the product\'s questions, then its category\'s (the same category as the breadcrumb). Display mode "Separate tab" shows them in a FAQ tab of the product details; "Same tab as the general FAQ block" puts them before the general block\'s questions (prepend) or shows them instead of those (replace; the general questions stay when the product has none). The general block keeps its own tab, from the theme or a tab manager.'),
                         (string)__('Category pages: the category\'s questions under the product list.'),
                         (string)__('FAQPage schema: only from the product\'s or category\'s own questions, only when they are shown on the page; never from the general block.'),
+                        (string)__('CMS pages: mark each question with the class smcseo-faq-q and its answer with smcseo-faq-a (they can sit next to your own classes, e.g. class="my-faq-question smcseo-faq-q"); the page then gets a FAQPage of the marked pairs, in page order, as shown. It needs the FAQPage switch (Schema), not the FAQ group.'),
                     ]],
                     ['type' => 'note', 'text' => (string)__('The FAQ handles the clicks on its questions itself and stops them there, so a click tracker listening on the page does not see them.')],
                 ],
@@ -195,8 +197,17 @@ class Index extends AbstractHelp
                 ],
             ],
             [
+                'id' => 'llms',
+                'title' => (string)__('12. LLMs.txt'),
+                'blocks' => [
+                    ['type' => 'p', 'text' => (string)__('With the switch on, each store view answers https://its-host/llms.txt with a Markdown guide for AI assistants (format of llmstxt.org): the organization name, the summary, your extra details, then the menu categories, the chosen CMS pages, the Blog categories, the contact data and the XML sitemaps. Nothing is stored: it is built from the store\'s data and cached for a day; saving the settings refreshes it at once.')],
+                    ['type' => 'p', 'text' => (string)__('SMCstylus Tools > SEO > LLMs.txt shows the file of each store view, also while it is off. "Write with AI" in the settings writes the summary in the store view\'s language from that file; nothing is saved before Save Config.')],
+                    ['type' => 'warn', 'text' => (string)__('If the domain redirects visitors by country, exclude /llms.txt from that redirect.')],
+                ],
+            ],
+            [
                 'id' => 'legacy',
-                'title' => (string)__('12. Legacy cleanup and uninstalling'),
+                'title' => (string)__('13. Legacy cleanup and uninstalling'),
                 'blocks' => [
                     ['type' => 'p', 'text' => (string)__('At installation the module removes, once, the old SEO attributes of former extensions (m_seo_canonical, seo_canonical_url, seo_canonical_store_id, seo_category, seo_meta_robots and seo_page_header), unless the extension that owns them is still enabled. The result is shown in the Legacy cleanup group.')],
                     ['type' => 'p', 'text' => (string)__('Disabling or uninstalling the module keeps its data. Only bin/magento module:uninstall with --remove-data deletes the SeoLite tables and settings.')],

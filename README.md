@@ -36,6 +36,7 @@
 | ❓ **FAQ** | Questions per product and category on the storefront, with FAQPage schema. |
 | ✅ **Trust block** | Short reassurances (delivery, returns, payment) next to Add to Cart. |
 | 🔎 **Audit, 404, Search Console, IndexNow** | Finds what is missing or duplicated, logs broken links, shows Google data, notifies search engines. |
+| 🤖 **llms.txt** | A Markdown guide of each store view for AI assistants, built from the store's own data. |
 
 Every feature has its own switch; everything that changes the storefront or calls an outside service is off after installation. It edits Magento's own SEO fields and adds no EAV attributes.
 
@@ -119,6 +120,7 @@ Four sections in **Stores → Configuration → SMCstylus**, joined by a tab bar
 - Questions and answers per product and category, in the panel, per store view.
 - Product pages show them in their own tab, or inside your general FAQ block (prepend or replace); category pages show them under the product list.
 - FAQPage schema comes only from questions that are shown on the page.
+- CMS pages: mark each question with the class `smcseo-faq-q` and its answer with `smcseo-faq-a` (next to your own classes, e.g. `class="faq-question smcseo-faq-q"`); the page gets a FAQPage of the marked pairs, in page order. Needs only the **FAQPage** schema switch.
 - Switch: **FAQ** (SEO — Schema & store), with **Display mode on product pages**.
 
 <a href="media/readme/faq.png"><img src="media/readme/faq.png" alt="The FAQ group of the SMCstylus SEO panel on a demo product: three questions and answers, with drag handles, delete buttons and Add question" width="900"></a>
@@ -164,6 +166,13 @@ Four sections in **Stores → Configuration → SMCstylus**, joined by a tab bar
 - The key is generated at the first save and served at `/<key>.txt`.
 - Switch: **IndexNow** (SEO — Integrations & tools), per store view. Keep it off on test sites.
 
+## llms.txt
+
+- Each store view answers `/llms.txt` with Markdown in the [llmstxt.org](https://llmstxt.org/) format: name, summary, your extra details, then the menu categories, the CMS pages you choose, the Blog categories, the contact data and the XML sitemaps.
+- Nothing is stored: it is built from the store's data and cached for a day; saving the settings refreshes it at once.
+- **SMCstylus Tools → SEO → LLMs.txt** previews the file of each store view; **Write with AI** fills the summary in the store view's language.
+- Switch: **LLMs.txt** (SEO — Integrations & tools), per store view.
+
 ## Audit
 
 - **SMCstylus Tools → SEO → Audit** lists, per store view, missing, too long and duplicated titles and descriptions, noindex pages and missing translations.
@@ -195,12 +204,12 @@ Disabling the module, or `bin/magento module:uninstall` without `--remove-data`,
 - **Trust block variables:** `{free_over} {currency} {transit_min} {transit_max} {handling_min} {handling_max} {return_days} {phone} {attribute:CODE}`. A row whose variable has no value is hidden.
 - **Trust block conditions:** "equals" empty = the attribute has a value; `3,4` = any of them; `!110,111` = none of them; `\,` = a comma inside a value.
 - **Cache:** the trust block, FAQ and image alt text are part of the cached page; clean the full page cache after changing their settings.
-- **IndexNow and GeoIP:** if the domain redirects visitors by country, exclude `/<key>.txt` from that redirect.
+- **IndexNow, llms.txt and GeoIP:** if the domain redirects visitors by country, exclude `/<key>.txt` and `/llms.txt` from that redirect.
 - **The full guide** is the module's Help page in the admin (**SMCstylus Tools → SEO → Help**).
 
 ## Where it is in the admin
 
-- **SMCstylus Tools → SEO** — Audit, Search Console, AI drafts, 404 log, Settings, Help, About
+- **SMCstylus Tools → SEO** — Audit, Search Console, AI drafts, 404 log, LLMs.txt, Settings, Help, About
 - **Stores → Configuration → SMCstylus** — SEO — General, Schema & store, AI & templates, Integrations & tools
 
 ## Links

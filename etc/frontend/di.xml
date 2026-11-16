@@ -17,6 +17,7 @@
     <!-- Before the full page cache stores the body (its result plugins have no sortOrder). -->
     <type name="Magento\Framework\View\Result\Page">
         <plugin name="smcstylus_seolite_strip_theme_jsonld" type="SMCstylus\SeoLite\Plugin\Page\StripThemeJsonLd" sortOrder="-10"/>
+        <plugin name="smcstylus_seolite_cms_faq_page" type="SMCstylus\SeoLite\Plugin\Page\CmsFaqPage" sortOrder="-20"/>
     </type>
     <type name="Magento\Catalog\Block\Product\View\Gallery">
         <plugin name="smcstylus_seolite_gallery_alt" type="SMCstylus\SeoLite\Plugin\Catalog\GalleryAltPlugin"/>
@@ -44,6 +45,11 @@
     <type name="Magento\Framework\App\RouterList">
         <arguments>
             <argument name="routerList" xsi:type="array">
+                <item name="smcstylus_seolite_llms" xsi:type="array">
+                    <item name="class" xsi:type="string">SMCstylus\SeoLite\Controller\Router\LlmsTxt</item>
+                    <item name="disable" xsi:type="boolean">false</item>
+                    <item name="sortOrder" xsi:type="string">14</item>
+                </item>
                 <item name="smcstylus_seolite_indexnow" xsi:type="array">
                     <item name="class" xsi:type="string">SMCstylus\SeoLite\Controller\Router\IndexNowKey</item>
                     <item name="disable" xsi:type="boolean">false</item>
