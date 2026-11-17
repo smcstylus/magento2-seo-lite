@@ -222,3 +222,8 @@
 .smc-seolite.smc-ai-prompt fieldset label { display: block; margin-bottom: 6px; cursor: pointer; }
 .smc-seolite.smc-ai-prompt textarea { width: 100%; margin-top: 12px; font-family: monospace; font-size: 12px; }
 .smc-seolite.smc-ai-prompt h4 { margin: 20px 0 0; }
+
+/* Store view dropdown (CMS pages and Blog entries in several store views). */
+.smc-seolite .smc-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 14px; }
+.smc-seolite .smc-scope label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.smc-seolite .smc-scope small { color: var(--smc-ink-2); }

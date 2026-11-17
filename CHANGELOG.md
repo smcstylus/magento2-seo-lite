@@ -3,6 +3,20 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.10.0] - 2026-11-17
+
+Requires SMCstylus Main Core 1.30.2 (unchanged).
+
+### Added
+
+- **Store view dropdown** in the SEO panel of CMS pages and Blog entries (post, category, tag, topic) that are in more than one store view (or in all): **All Store Views** or one store view. On a store view every SEO field has **Use Default Value** and inherits the All Store Views value until it gets its own; the form opens again in the same store view after Save. Pages in a single store view are unchanged.
+- CMS pages: meta title, meta description and meta keywords per store view (new columns in `smcstylus_seolite_meta`); the storefront shows the store view's value, else the page's own.
+- Blog entries: meta title, description, keywords and robots per store view in the Blog's own per store view format; the URL key stays shared.
+
+### Changed
+
+- Upgrade: three nullable columns are added to `smcstylus_seolite_meta`; existing rows stay as they are (values saved so far keep applying to All Store Views).
+
 ## [1.9.0] - 2026-11-16
 
 Requires SMCstylus Main Core 1.30.2 (unchanged).

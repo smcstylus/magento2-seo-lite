@@ -92,6 +92,7 @@ Four sections in **Stores → Configuration → SMCstylus**, joined by a tab bar
 ## The panel and AI suggestions
 
 - On every product, category, CMS page and Blog entry, per store view, with "Use Default Value" as in Magento.
+- CMS pages and Blog entries in several store views get a store view dropdown in the panel (meta title, description and keywords included).
 - Edits the native URL key, meta title, description and keywords, plus focus keyphrase, robots, canonical, Open Graph and the translations of CMS pages and Blog entries.
 - Scores (coverage, length, keyphrase, relevance, social) and a Google and social preview update as you type.
 - The AI card suggests the title, description, keyphrase and social texts through the Main Core AI connectors; **Apply** fills the form, nothing is saved before **Save**.

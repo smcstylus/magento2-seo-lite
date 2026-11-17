@@ -812,3 +812,6 @@
 "If the domain redirects visitors by country, exclude /llms.txt from that redirect.","Dacă domeniul redirecționează vizitatorii după țară, exclude /llms.txt din acea redirecționare."
 "13. Legacy cleanup and uninstalling","13. Curățarea atributelor vechi și dezinstalarea"
 "Write with AI","Scrie cu AI"
+"Open the page in this store view? Changes you did not save are lost.","Deschizi pagina în acest store view? Modificările nesalvate se pierd."
+"Values of a store view override All Store Views; Use Default Value inherits them.","Valorile unui store view le înlocuiesc pe cele din All Store Views; Use Default Value le moștenește."
+"Shared by every store view; edit it on All Store Views.","Comun pentru toate store view-urile; modifică-l în All Store Views."

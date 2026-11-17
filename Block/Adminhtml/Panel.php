@@ -32,6 +32,7 @@ class Panel extends Template implements RendererInterface
         'input' => 'Magento_Ui/js/form/element/abstract',
         'textarea' => 'Magento_Ui/js/form/element/textarea',
         'select' => 'Magento_Ui/js/form/element/select',
+        'hidden' => 'Magento_Ui/js/form/element/abstract',
     ];
 
     /** @var string */

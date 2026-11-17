@@ -625,6 +625,33 @@ define([
             f.value(text);
         },
 
+        /** Inputs that only post values (store view, the Blog's other store views' meta values). */
+        hiddenFields: function () {
+            return this.elems().filter(function (e) {
+                return String(e.index).indexOf('smc_hidden_') === 0;
+            });
+        },
+
+        /**
+         * Opens the form in the picked store view; unsaved edits are lost, so ask first.
+         *
+         * @param {Object} data
+         * @param {Event} event
+         */
+        switchStore: function (data, event) {
+            var select = event.target;
+
+            if (!window.confirm($t('Open the page in this store view? Changes you did not save are lost.'))) {
+                $(select).find('option').each(function () {
+                    this.selected = this.defaultSelected;
+                });
+
+                return;
+            }
+
+            window.location.href = select.value;
+        },
+
         /**
          * @param {String} name
          * @returns {Object|null}

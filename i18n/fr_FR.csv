@@ -812,3 +812,6 @@
 "If the domain redirects visitors by country, exclude /llms.txt from that redirect.","Si le domaine redirige les visiteurs par pays, excluez /llms.txt de cette redirection."
 "13. Legacy cleanup and uninstalling","13. Nettoyage de l'ancien et désinstallation"
 "Write with AI","Écrire avec l'IA"
+"Open the page in this store view? Changes you did not save are lost.","Ouvrir la page dans cette vue magasin ? Les modifications non enregistrées seront perdues."
+"Values of a store view override All Store Views; Use Default Value inherits them.","Les valeurs d'une vue magasin remplacent celles de Toutes les vues magasin ; Utiliser la valeur par défaut les hérite."
+"Shared by every store view; edit it on All Store Views.","Commun à toutes les vues magasin ; modifiez-le dans Toutes les vues magasin."

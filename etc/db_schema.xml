@@ -25,6 +25,9 @@
         <column xsi:type="varchar" name="og_title" length="255" nullable="true" comment="Open Graph title"/>
         <column xsi:type="text" name="og_description" nullable="true" comment="Open Graph description"/>
         <column xsi:type="varchar" name="og_image" length="255" nullable="true" comment="Open Graph image, media path"/>
+        <column xsi:type="varchar" name="meta_title" length="255" nullable="true" comment="Meta title of a store view (CMS pages; store 0 stays in the entity)"/>
+        <column xsi:type="text" name="meta_description" nullable="true" comment="Meta description of a store view (CMS pages)"/>
+        <column xsi:type="text" name="meta_keywords" nullable="true" comment="Meta keywords of a store view (CMS pages)"/>
         <column xsi:type="mediumtext" name="faq" nullable="true" comment="FAQ: JSON list of question/answer, [] = none on this store view"/>
         <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP" comment="Updated"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">

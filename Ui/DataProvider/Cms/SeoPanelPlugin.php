@@ -14,13 +14,16 @@ namespace SMCstylus\SeoLite\Ui\DataProvider\Cms;
 
 use Magento\Cms\Model\Page\DataProvider;
 use SMCstylus\SeoLite\Model\Config;
+use SMCstylus\SeoLite\Model\MetaStore;
 use SMCstylus\SeoLite\Ui\PanelBuilder;
 
 /**
  * cms_page_form.xml declares the "smcstylus_seo" fieldset with copies of the native SEO fields. Panel on: the native
  * fieldset is disabled, the panel gets the SMC fields, the translations table and its config. A CMS page is assigned
- * to store views as a whole (no store switcher, no Use Default Value), so its SMC values live on store 0; the panel
- * previews it in the first store view it is assigned to. Panel off: the panel is disabled, the native fieldset is
+ * to store views as a whole: its values live on store 0 (All Store Views). A page in several store views (or all)
+ * gets a store view dropdown in the panel (?smc_store=<id>): there the SMC fields and the page's meta title,
+ * description and keywords take values of that store view (SeoLite table) with Use Default Value. The panel previews
+ * the edited store view, or the first one the page is in. Panel off: the panel is disabled, the native fieldset is
  * exactly Magento's.
  */
 class SeoPanelPlugin
@@ -59,7 +62,8 @@ class SeoPanelPlugin
         $page = (array)(reset($data) ?: []);
         $id = (int)($page['page_id'] ?? 0);
         $stores = array_map('intval', (array)($page['store_id'] ?? []));
-        $storeId = (int)(current(array_diff($stores, [0])) ?: 0);
+        $edit = $this->builder->requestedStore($stores);
+        $storeId = $edit ?: (int)(current(array_diff($stores, [0])) ?: 0);
         $name = (string)($page['title'] ?? '');
         $meta[self::NATIVE]['arguments']['data']['config']['componentDisabled'] = true;
 
@@ -80,18 +84,27 @@ class SeoPanelPlugin
             'urlKey' => 'identifier',
             'keywords' => 'meta_keywords',
             'translations' => $translations['panel'],
-        ]);
+        ] + $this->builder->storeSwitch($stores, $edit));
         $meta[self::PANEL]['arguments']['data']['config'] = array_replace(
             $meta[self::PANEL]['arguments']['data']['config'] ?? [],
             $config
         );
         $meta[self::PANEL]['children'] = ($meta[self::PANEL]['children'] ?? [])
-            + $this->builder->fields(self::TYPE, $id, 0, [
+            + $this->builder->fields(self::TYPE, $id, $edit, [
                 'autoUrl' => $this->builder->storeBase($storeId) . ($page['identifier'] ?? ''),
                 'title' => (string)(($page['meta_title'] ?? '') ?: $name),
                 'description' => (string)($page['meta_description'] ?? ''),
             ])
             + $translations['fields'];
+        if ($edit > 0) {
+            // The page's own meta fields edit this store view's values; the page's columns stay as they are.
+            foreach (MetaStore::STORE_META as $field) {
+                $config = &$meta[self::PANEL]['children'][$field]['arguments']['data']['config'];
+                $config = PanelBuilder::storeScoped((array)($config ?? []), !$this->builder->hasOwn(self::TYPE, $id, $edit, $field));
+                $config['dataScope'] = PanelBuilder::SCOPE . '.' . $field;
+                unset($config);
+            }
+        }
         return $meta;
     }
 
@@ -107,7 +120,8 @@ class SeoPanelPlugin
         }
         foreach ($data as $id => $page) {
             if ((int)$id > 0 && is_array($page) && !isset($page[PanelBuilder::SCOPE])) {
-                $data[$id][PanelBuilder::SCOPE] = $this->builder->data(self::TYPE, (int)$id, 0);
+                $stores = array_map('intval', (array)($page['store_id'] ?? []));
+                $data[$id][PanelBuilder::SCOPE] = $this->builder->data(self::TYPE, (int)$id, $this->builder->requestedStore($stores), $page);
             }
         }
         return $data;

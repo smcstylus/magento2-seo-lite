@@ -13,6 +13,9 @@
             "og_description": true,
             "og_image": true,
             "faq": true,
+            "meta_title": true,
+            "meta_description": true,
+            "meta_keywords": true,
             "updated_at": true
         },
         "constraint": {

@@ -16,7 +16,10 @@ use Magento\Framework\App\ResourceConnection;
 
 class MetaStore
 {
-    public const FIELDS = ['keyphrase', 'robots_index', 'robots_follow', 'canonical', 'og_title', 'og_description', 'og_image', 'faq'];
+    /** Entity meta fields a store view can override here when the entity itself has one value (CMS pages). */
+    public const STORE_META = ['meta_title', 'meta_description', 'meta_keywords'];
+    public const FIELDS = ['keyphrase', 'robots_index', 'robots_follow', 'canonical', 'og_title', 'og_description', 'og_image', 'faq',
+        'meta_title', 'meta_description', 'meta_keywords'];
     /** FAQ limits: rows kept, characters of a question, characters of an answer. */
     public const FAQ_MAX_ROWS = 50;
     public const FAQ_MAX_QUESTION = 255;

@@ -31,7 +31,9 @@ use SMCstylus\SeoLite\Ui\PanelBuilder;
  * Admin save of a product, category, CMS page or Blog entity (*_save_after, adminhtml only). Acts only when the panel
  * is on and the form posted the smc_seolite group, so imports, API and mass actions never touch the table. Use Default
  * Value comes as use_default[smc_<field>]; an empty uploader posts no og_image key, which means "removed". CMS pages and
- * Blog entities have no store switcher: their values live on store 0, plus the translations table (hreflang group).
+ * Blog entities have no native store switcher: their values live on store 0, or on the store view picked in the
+ * panel's dropdown (posted as store_id, kept only when the entity is in that store view), plus the translations table
+ * (hreflang group). On a store view a CMS page's meta title/description/keywords go to the SeoLite table too.
  */
 class SaveEntityMeta implements ObserverInterface
 {
@@ -131,11 +133,26 @@ class SaveEntityMeta implements ObserverInterface
         }
         $useDefault = [];
         foreach ((array)$this->request->getParam('use_default', []) as $name => $flag) {
-            if ((string)$flag === '1' && str_starts_with((string)$name, PanelBuilder::PREFIX)) {
+            // '1' from a UI form, 'on' from a plain form (Blog) checkbox.
+            if (!in_array((string)$flag, ['1', 'on'], true)) {
+                continue;
+            }
+            if (str_starts_with((string)$name, PanelBuilder::PREFIX)) {
                 $useDefault[] = substr((string)$name, strlen(PanelBuilder::PREFIX));
+            } elseif (in_array((string)$name, MetaStore::STORE_META, true)) {
+                $useDefault[] = (string)$name;
             }
         }
-        $changed = $this->store($type, $entity, $translated ? 0 : (int)$entity->getStoreId(), $posted, $useDefault);
+        $storeId = (int)$entity->getStoreId();
+        if ($translated) {
+            $storeId = (int)($posted['store_id'] ?? 0);
+            $storeId = isset($this->builder->editableStores($this->selfStores($type, $entity))[$storeId]) ? $storeId : 0;
+            if ($storeId > 0) {
+                // Save redirects with '_current' (route params): the form comes back in the same store view.
+                $this->request->setParams([PanelBuilder::STORE_PARAM => $storeId]);
+            }
+        }
+        $changed = $this->store($type, $entity, $storeId, $posted, $useDefault);
         // A select set back to "(none)" posts nothing, so with every row unlinked the key is missing: the marker
         // (added to the form data by PanelBuilder::data()) tells the table was on the form, so missing = none.
         // Without the marker (panel not on the form) the links stay untouched.
@@ -181,6 +198,11 @@ class SaveEntityMeta implements ObserverInterface
             if ($field === 'faq') {
                 // Only through the sanitising branch below, never as a posted raw string.
                 continue;
+            } elseif (in_array($field, MetaStore::STORE_META, true)) {
+                // Store view values of a CMS page only; elsewhere these are the entity's own fields.
+                if ($type === 'cms_page' && $storeId > 0 && is_scalar($posted[$field] ?? null)) {
+                    $values[$field] = (string)$posted[$field];
+                }
             } elseif ($field === 'og_image') {
                 $values[$field] = $this->imagePath($posted[$field] ?? []);
             } elseif (array_key_exists($field, $posted) && is_scalar($posted[$field])) {
@@ -226,8 +248,7 @@ class SaveEntityMeta implements ObserverInterface
     private function storeTranslations(string $type, $entity, array $posted): array
     {
         $id = (int)$entity->getId();
-        $stores = $type === 'cms_page' ? ($entity->getData('store_id') ?? $entity->getData('stores')) : $entity->getData('store_ids');
-        $self = array_map('intval', is_array($stores) ? $stores : explode(',', (string)$stores));
+        $self = $this->selfStores($type, $entity);
         $own = array_values(array_diff($self, [0]));
         $map = [];
         // Assigned to all store views (or none): it is its own translation everywhere, nothing to pick.
@@ -260,6 +281,19 @@ class SaveEntityMeta implements ObserverInterface
         }
         $this->translations->setGroup($type, $id, $map);
         return array_values(array_unique(array_merge($before, $map, $this->translations->group($type, $id), [$id])));
+    }
+
+    /**
+     * Store views the entity is assigned to (0 = all).
+     *
+     * @param string $type
+     * @param \Magento\Framework\Model\AbstractModel $entity
+     * @return int[]
+     */
+    private function selfStores(string $type, $entity): array
+    {
+        $stores = $type === 'cms_page' ? ($entity->getData('store_id') ?? $entity->getData('stores')) : $entity->getData('store_ids');
+        return array_map('intval', is_array($stores) ? $stores : explode(',', (string)$stores));
     }
 
     /**

@@ -27,6 +27,17 @@
     <div class="admin__fieldset-wrapper-content"
          css="'admin__collapsible-content': collapsible, '_show': opened, '_hide': !opened()">
         <div class="smc-body" if="opened() || _wasOpened || initializeFieldsetDataByDefault">
+            <!-- ko if: panel.storeSwitch -->
+            <div class="smc-scope">
+                <label>
+                    <span translate="'Store view'"></span>
+                    <select class="admin__control-select" data-bind="foreach: panel.storeSwitch.options, event: {change: switchStore}">
+                        <option data-bind="value: url, text: label, attr: {selected: value === $parent.panel.storeSwitch.current}"></option>
+                    </select>
+                </label>
+                <small translate="'Values of a store view override All Store Views; Use Default Value inherits them.'"></small>
+            </div>
+            <!-- /ko -->
             <!-- ko with: state -->
             <section class="smc-card">
                 <div class="smc-ws">
@@ -304,6 +315,7 @@
                     <div class="smc-f"><!-- ko with: field(panel.keywords) --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko --></div>
                 </div>
             </details>
+            <!-- ko foreach: hiddenFields() --><!-- ko template: getTemplate() --><!-- /ko --><!-- /ko -->
         </div>
     </div>
 </div>

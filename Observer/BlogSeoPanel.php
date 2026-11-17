@@ -29,12 +29,17 @@ use SMCstylus\SeoLite\Ui\PanelBuilder;
  * the Blog's "seo_fieldset" and its url_key field are replaced by the panel, whose inputs carry the Blog's own names
  * (post[meta_title], ...), so the Blog's save keeps writing meta_title/description/keywords/robots in its own format;
  * robots stays the Blog's meta_robots (the single source for Blog). The SMC fields post as smc_seolite[...].
+ * An entry in several store views gets the store view dropdown (?smc_store=<id>): the Blog keeps its meta fields as a
+ * JSON map storeId => value, so the edited store view's value posts as post[meta_title][<id>] (Use Default = not
+ * posted) and the other store views' values post along unchanged as hidden inputs; the URL key stays shared.
  */
 class BlogSeoPanel implements ObserverInterface
 {
     /** Form field name suffix => content field. */
     private const KINDS = ['post' => 'post_content', 'category' => 'description', 'tag' => 'description', 'topic' => 'description'];
     private const NATIVE = ['url_key', 'meta_title', 'meta_description', 'meta_keywords', 'meta_robots'];
+    /** Blog fields kept per store view (a JSON map) by the Blog itself. */
+    private const PER_STORE = ['meta_title', 'meta_description', 'meta_keywords', 'meta_robots'];
 
     /** @var Config */
     private Config $config;
@@ -105,7 +110,14 @@ class BlogSeoPanel implements ObserverInterface
         $id = $this->request->getParam('duplicate') ? 0 : (int)$this->request->getParam('id');
         $stores = $value('store_ids');
         $stores = array_map('intval', is_array($stores) ? $stores : explode(',', (string)$stores));
-        $storeId = (int)(current(array_diff($stores, [0])) ?: 0);
+        $edit = $this->builder->requestedStore($stores);
+        $storeId = $edit ?: (int)(current(array_diff($stores, [0])) ?: 0);
+        $maps = [];
+        foreach (self::PER_STORE as $code) {
+            $maps[$code] = self::storeMap($native[$code]);
+            // The edited store view's value (All Store Views: the default), for the previews and hints.
+            $native[$code] = (string)($maps[$code][$edit] ?? ($edit > 0 ? ($maps[$code][0] ?? '') : ''));
+        }
         $name = (string)$value('name');
         $enabled = (int)$value('enabled') === 1;
         [$prefix, $suffix] = $this->urlParts($kind, $storeId);
@@ -124,7 +136,7 @@ class BlogSeoPanel implements ObserverInterface
             'urlSuffix' => $suffix,
             'keywords' => 'meta_keywords',
             'translations' => $translations['panel'],
-        ]);
+        ] + $this->builder->storeSwitch($stores, $edit));
         $hints = [
             'autoUrl' => $this->builder->storeBase($storeId) . $prefix . $native['url_key'] . $suffix,
             'title' => $native['meta_title'] ?: $name,
@@ -133,7 +145,7 @@ class BlogSeoPanel implements ObserverInterface
         if ($kind === 'post') {
             $hints['imageNote'] = __('No image selected. Falls back to the post featured image, then the default OG image from Settings.');
         }
-        $smc = $this->builder->fields($type, $id, 0, $hints);
+        $smc = $this->builder->fields($type, $id, $edit, $hints);
         // Blog robots live in its own meta_robots (one select), not in the SeoLite table.
         unset($smc[PanelBuilder::PREFIX . 'robots_index'], $smc[PanelBuilder::PREFIX . 'robots_follow']);
 
@@ -141,12 +153,102 @@ class BlogSeoPanel implements ObserverInterface
         $renderer = $block->getLayout()->createBlock(Panel::class);
         $renderer->setPanel(
             $panel,
-            $this->nativeFields($kind) + $smc + $translations['fields'],
-            [$kind => $native, PanelBuilder::SCOPE => $this->builder->data($type, $id, 0)]
+            $this->scoped($this->nativeFields($kind), $kind, $edit, $maps, $native) + $smc + $translations['fields']
+                + $this->hidden(PanelBuilder::SCOPE . '.store_id'),
+            [$kind => $native, PanelBuilder::SCOPE => $this->builder->data($type, $id, $edit)]
         );
         $form->addFieldset('smc_seolite_fieldset', ['class' => 'smc-seolite-host'])
             ->addField('smc_seolite_panel', 'note', [])
             ->setRenderer($renderer);
+    }
+
+    /**
+     * The Blog's per store view fields as a map once the entry has values per store view or a store view is edited:
+     * the edited value posts under its store id (Use Default on a store view = not posted), every other store view's
+     * value posts along as a hidden input, so the Blog's save writes the whole map back. Nothing changes otherwise.
+     *
+     * @param array<string,array> $fields
+     * @param string $kind
+     * @param int $edit
+     * @param array<string,array<int,string>> $maps
+     * @param array<string,mixed> $native form values, by reference: map fields become storeId => value
+     * @return array<string,array>
+     */
+    private function scoped(array $fields, string $kind, int $edit, array $maps, array &$native): array
+    {
+        $out = [];
+        foreach ($fields as $code => $field) {
+            $map = $maps[$code] ?? null;
+            if ($map === null) {
+                if ($code === 'url_key' && $edit > 0) {
+                    $field['arguments']['data']['config']['disabled'] = true;
+                    $field['arguments']['data']['config']['notice'] = __('Shared by every store view; edit it on All Store Views.');
+                }
+                $out[$code] = $field;
+                continue;
+            }
+            if ($edit === 0 && array_keys($map) === [0] || !$map && $edit === 0) {
+                $out[$code] = $field;
+                continue;
+            }
+            $config = &$field['arguments']['data']['config'];
+            $config['dataScope'] = $kind . '.' . $code . '.' . $edit;
+            if ($edit > 0) {
+                $config = PanelBuilder::storeScoped($config, ($map[$edit] ?? '') === '');
+            }
+            unset($config);
+            $value = $native[$code];
+            $native[$code] = [];
+            foreach ($map as $sid => $stored) {
+                if ($sid !== $edit) {
+                    $native[$code][(string)$sid] = $stored;
+                    $out += $this->hidden($kind . '.' . $code . '.' . $sid, $code . '_' . $sid);
+                }
+            }
+            $native[$code][(string)$edit] = $value;
+            $out[$code] = $field;
+        }
+        return $out;
+    }
+
+    /**
+     * A hidden input posting the provider value at $scope.
+     *
+     * @param string $scope
+     * @param string|null $name component name
+     * @return array<string,array>
+     */
+    private function hidden(string $scope, ?string $name = null): array
+    {
+        return ['smc_hidden_' . ($name ?? str_replace('.', '_', $scope)) => ['arguments' => ['data' => ['config' => [
+            'formElement' => 'hidden',
+            'template' => 'ui/form/element/hidden',
+            'dataType' => 'text',
+            'dataScope' => $scope,
+        ]]]]];
+    }
+
+    /**
+     * A Blog meta value as storeId => value: a JSON map, or one plain value for all store views ('' = none).
+     *
+     * @param mixed $raw
+     * @return array<int,string>
+     */
+    private static function storeMap($raw): array
+    {
+        $raw = (string)$raw;
+        $map = $raw !== '' && $raw[0] === '{' ? json_decode($raw, true) : null;
+        if (!is_array($map)) {
+            return $raw !== '' ? [0 => $raw] : [];
+        }
+        $out = [];
+        foreach ($map as $sid => $v) {
+            if (is_scalar($v) && (string)$v !== '') {
+                $out[(int)$sid] = (string)$v;
+            }
+        }
+        ksort($out);
+        return $out;
     }
 
     /**

@@ -108,6 +108,18 @@ class ApplyPageSeo implements ObserverInterface
                 $this->pageConfig->getTitle()->set($title);
             }
         }
+        if ($ctx->type === 'cms_page') {
+            // A store view may override the page's own description / keywords (Resolver reads both).
+            $description = $this->resolver->description($ctx);
+            if ($description !== '') {
+                $this->pageConfig->setDescription($description);
+            }
+            $keywords = $this->resolver->keywords($ctx);
+            if ($keywords !== '') {
+                $this->pageConfig->setKeywords($keywords);
+            }
+            return;
+        }
         $native = $blog ? $this->pageConfig->getDescription() : trim((string)$entity->getData('meta_description'));
         if ($native === '') {
             $description = $this->resolver->description($ctx);

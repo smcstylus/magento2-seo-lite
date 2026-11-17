@@ -14,6 +14,7 @@ namespace SMCstylus\SeoLite\Ui;
 
 use Magento\Backend\Model\UrlInterface as BackendUrl;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\UrlInterface;
 use Magento\Store\Model\ScopeInterface;
@@ -38,6 +39,8 @@ class PanelBuilder
     public const PREFIX = 'smc_';
     /** Posted with the form data when the translations table was on the form (see SaveEntityMeta). */
     public const TRANSLATIONS_SHOWN = 'translations_shown';
+    /** URL parameter of the store view edited in a CMS page / Blog form (0 = All Store Views); posted back as store_id. */
+    public const STORE_PARAM = 'smc_store';
     /** FAQ rows in the form data (dynamicRows key = component name), and the marker posted when the list was shown. */
     public const FAQ = 'smc_faq';
     public const FAQ_SHOWN = 'faq_shown';
@@ -74,6 +77,8 @@ class PanelBuilder
     private ResourceConnection $resource;
     /** @var Suggestions */
     private Suggestions $suggestions;
+    /** @var RequestInterface */
+    private RequestInterface $request;
 
     /**
      * @param MetaStore $metaStore
@@ -86,6 +91,7 @@ class PanelBuilder
      * @param ResourceConnection $resource
      * @param Suggestions $suggestions
      * @param ScopeConfigInterface $scopeConfig
+     * @param RequestInterface $request
      */
     public function __construct(
         MetaStore $metaStore,
@@ -97,8 +103,10 @@ class PanelBuilder
         Translations $translations,
         ResourceConnection $resource,
         Suggestions $suggestions,
-        ScopeConfigInterface $scopeConfig
+        ScopeConfigInterface $scopeConfig,
+        RequestInterface $request
     ) {
+        $this->request = $request;
         $this->scopeConfig = $scopeConfig;
         $this->metaStore = $metaStore;
         $this->hreflang = $hreflang;
@@ -119,9 +127,17 @@ class PanelBuilder
      * @param int $storeId
      * @return array<string,mixed>
      */
-    public function data(string $type, int $id, int $storeId): array
+    public function data(string $type, int $id, int $storeId, array $native = []): array
     {
         $values = $this->metaStore->get($type, $id, $storeId);
+        foreach (MetaStore::STORE_META as $field) {
+            // Only a CMS page on a store view edits them here; shown with the entity's value when not overridden.
+            if ($type === 'cms_page' && $storeId > 0) {
+                $values[$field] = $values[$field] !== '' ? $values[$field] : (string)($native[$field] ?? '');
+            } else {
+                unset($values[$field]);
+            }
+        }
         $image = $values['og_image'];
         $values['og_image'] = [];
         if ($image !== '') {
@@ -147,6 +163,7 @@ class PanelBuilder
                 static fn ($entityId) => $entityId !== $id
             ));
             $values[self::TRANSLATIONS_SHOWN] = '1';
+            $values['store_id'] = (string)$storeId;
         }
         return $values;
     }
@@ -229,7 +246,8 @@ class PanelBuilder
                 'dataType' => 'text',
                 'dataScope' => self::SCOPE . '.' . $field,
                 // CMS pages and Blog entries are assigned to store views whole: their values have no store scope.
-                'scopeLabel' => $this->storeManager->isSingleStoreMode() || isset(self::TRANSLATED[$type]) ? '' : __('[STORE VIEW]'),
+                'scopeLabel' => $this->storeManager->isSingleStoreMode() || (isset(self::TRANSLATED[$type]) && $storeId === 0)
+                    ? '' : __('[STORE VIEW]'),
                 'sortOrder' => $sort += 10,
             ];
             if ($storeId > 0) {
@@ -394,6 +412,104 @@ class PanelBuilder
                 'ai' => $this->suggestions->card($type, $id, $storeId),
             ]),
         ];
+    }
+
+    /**
+     * Active store views a CMS page / Blog entry assigned to $selfStores (0 = all) can be edited in, by id; [] when it
+     * is in one store view only (its values then stay on All Store Views, as before).
+     *
+     * @param int[] $selfStores
+     * @return array<int,Store>
+     */
+    public function editableStores(array $selfStores): array
+    {
+        $all = in_array(0, $selfStores, true);
+        $out = [];
+        foreach ($this->storeManager->getStores() as $sid => $store) {
+            if ($store->getIsActive() && ($all || in_array((int)$sid, $selfStores, true))) {
+                $out[(int)$sid] = $store;
+            }
+        }
+        uasort($out, static fn ($a, $b) => (int)$a->getSortOrder() <=> (int)$b->getSortOrder());
+        return count($out) > 1 ? $out : [];
+    }
+
+    /**
+     * The store view asked for in the URL when the entity can be edited there, else 0 (All Store Views).
+     *
+     * @param int[] $selfStores
+     * @return int
+     */
+    public function requestedStore(array $selfStores): int
+    {
+        $sid = (int)$this->request->getParam(self::STORE_PARAM, 0);
+        return isset($this->editableStores($selfStores)[$sid]) ? $sid : 0;
+    }
+
+    /**
+     * Panel config of the store view dropdown: one option per store view (and All Store Views) with the URL of
+     * the same form in that scope; [] when there is nothing to pick. Also replaces the header's store label.
+     *
+     * @param int[] $selfStores
+     * @param int $current
+     * @return array
+     */
+    public function storeSwitch(array $selfStores, int $current): array
+    {
+        $stores = $this->editableStores($selfStores);
+        if (!$stores) {
+            return [];
+        }
+        $options = [['value' => '0', 'label' => (string)__('All Store Views'), 'url' => $this->scopeUrl(0)]];
+        foreach ($stores as $sid => $store) {
+            $options[] = ['value' => (string)$sid, 'label' => $store->getName() . ' (' . strtoupper((string)$store->getCode()) . ')',
+                'url' => $this->scopeUrl($sid)];
+        }
+        $out = ['storeSwitch' => ['current' => (string)$current, 'options' => $options]];
+        if ($current === 0) {
+            $out += ['storeLabel' => (string)__('All Store Views'), 'storeCode' => (string)__('All')];
+        }
+        return $out;
+    }
+
+    /**
+     * @param int $storeId
+     * @return string the edited form's URL in that scope
+     */
+    private function scopeUrl(int $storeId): string
+    {
+        return $this->backendUrl->getUrl('*/*/*', ['_current' => true, self::STORE_PARAM => $storeId ?: null]);
+    }
+
+    /**
+     * Whether the store view has its own value of the field (SeoLite table).
+     *
+     * @param string $type
+     * @param int $id
+     * @param int $storeId
+     * @param string $field
+     * @return bool
+     */
+    public function hasOwn(string $type, int $id, int $storeId, string $field): bool
+    {
+        return $id > 0 && (($this->metaStore->getRaw($type, $id, $storeId) ?? [])[$field] ?? '') !== '';
+    }
+
+    /**
+     * Use Default Value on a store view for a field whose default is the entity's own value: ticked and locked
+     * while the store view has none of its own.
+     *
+     * @param array $config field config
+     * @param bool $useDefault
+     * @return array
+     */
+    public static function storeScoped(array $config, bool $useDefault): array
+    {
+        return array_replace($config, [
+            'service' => ['template' => 'ui/form/element/helper/service'],
+            'disabled' => $useDefault,
+            'scopeLabel' => __('[STORE VIEW]'),
+        ]);
     }
 
     /**

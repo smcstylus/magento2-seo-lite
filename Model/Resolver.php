@@ -325,7 +325,19 @@ class Resolver
     }
 
     /**
-     * A native SEO value; Blog stores a plain string or a JSON map storeId => value (0 = default).
+     * Meta keywords of the page (a CMS page's store view value over its own).
+     *
+     * @param Context $ctx
+     * @return string
+     */
+    public function keywords(Context $ctx): string
+    {
+        return $this->native($ctx, 'meta_keywords');
+    }
+
+    /**
+     * A native SEO value; Blog stores a plain string or a JSON map storeId => value (0 = default); a CMS page may have
+     * a store view value in the SeoLite table.
      *
      * @param Context $ctx
      * @param string $field
@@ -333,6 +345,12 @@ class Resolver
      */
     private function native(Context $ctx, string $field): string
     {
+        if ($ctx->type === 'cms_page' && $ctx->storeId > 0 && in_array($field, MetaStore::STORE_META, true)) {
+            $own = trim($this->metaStore->get($ctx->type, $ctx->id, $ctx->storeId)[$field]);
+            if ($own !== '') {
+                return $own;
+            }
+        }
         $raw = $this->field($ctx, $field);
         if (str_starts_with($ctx->type, 'blog_') && $raw !== '' && $raw[0] === '{') {
             $map = json_decode($raw, true);
