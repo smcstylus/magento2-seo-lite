@@ -62,6 +62,8 @@ class Content extends AbstractAi
                 'reasoning' => (string)$r->getParam('reasoning'),
                 'agent' => max(0, (int)$r->getParam('agent')),
                 'template' => (bool)$r->getParam('template'),
+                'template_mode' => (string)$r->getParam('template_mode'),
+                'current' => $this->currentTexts(),
             ]));
         } catch (AiException $e) {
             return $result->setData(['ok' => false, 'error' => $e->getMessage(), 'code' => $e->errorCode]);

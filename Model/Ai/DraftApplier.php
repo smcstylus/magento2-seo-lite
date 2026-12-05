@@ -54,6 +54,8 @@ class DraftApplier
     private CacheInterface $cache;
     /** @var EventManager */
     private EventManager $eventManager;
+    /** @var DynamicValues */
+    private DynamicValues $dynamicValues;
 
     /**
      * @param ProductAction $productAction
@@ -64,6 +66,7 @@ class DraftApplier
      * @param DraftImages $images
      * @param CacheInterface $cache
      * @param EventManager $eventManager
+     * @param DynamicValues $dynamicValues
      */
     public function __construct(
         ProductAction $productAction,
@@ -73,7 +76,8 @@ class DraftApplier
         MetaStore $metaStore,
         DraftImages $images,
         CacheInterface $cache,
-        EventManager $eventManager
+        EventManager $eventManager,
+        DynamicValues $dynamicValues
     ) {
         $this->productAction = $productAction;
         $this->categories = $categories;
@@ -83,6 +87,7 @@ class DraftApplier
         $this->images = $images;
         $this->cache = $cache;
         $this->eventManager = $eventManager;
+        $this->dynamicValues = $dynamicValues;
     }
 
     /**
@@ -210,6 +215,13 @@ class DraftApplier
         if ($value === '') {
             throw new LocalizedException(__('Draft %1 is empty or not valid.', (int)$row['draft_id']));
         }
+        if ($type !== 'product' && ($problems = $this->dynamicValues->outsideProduct($value))) {
+            $this->refuse($problems, (int)$row['draft_id']);
+        }
+        if ($type === 'product' && in_array($field, ['faq', 'image_alt'], true)) {
+            $value = $field === 'faq' ? $this->preparedFaq($id, $storeId, $value, (int)$row['draft_id'])
+                : $this->prepared($id, $storeId, $field, $value, (int)$row['draft_id']);
+        }
         if ($field === 'faq') {
             $this->metaStore->save($type, $id, $storeId, ['faq' => $value]);
             $this->cleanCache($type === 'product' ? ['cat_p_' . $id] : ['cat_c_' . $id, 'cat_c_p_' . $id]);
@@ -229,7 +241,7 @@ class DraftApplier
             return;
         }
         match ($type) {
-            'product' => $this->product($id, $storeId, $field, $value),
+            'product' => $this->product($id, $storeId, $field, $value, (int)$row['draft_id']),
             'category' => $this->category($id, $storeId, $field, $value),
             'cms_page' => $this->page($id, $field, $value),
             'blog_post' => $this->blogPost($id, $field, $value),
@@ -241,10 +253,11 @@ class DraftApplier
      * @param int $storeId
      * @param string $field
      * @param string $value
+     * @param int $draftId
      * @return void
      * @throws LocalizedException
      */
-    private function product(int $id, int $storeId, string $field, string $value): void
+    private function product(int $id, int $storeId, string $field, string $value, int $draftId = 0): void
     {
         $exists = $this->resource->getConnection()->fetchOne(
             'SELECT entity_id FROM ' . $this->resource->getTableName('catalog_product_entity') . ' WHERE entity_id = ?',
@@ -253,8 +266,72 @@ class DraftApplier
         if (!$exists) {
             throw new LocalizedException(__('The item no longer exists.'));
         }
-        $this->productAction->updateAttributes([$id], [$field => $value], $storeId);
+        $this->productAction->updateAttributes([$id], [$field => $this->prepared($id, $storeId, $field, $value, $draftId)], $storeId);
         $this->cleanCache(['cat_p_' . $id]);
+    }
+
+    /**
+     * The value product() writes: after clean() (which strips attributes), markers become spans in a description and
+     * plain text in every other field (name, meta, alt...). A marker without a value or a broken one refuses the draft, so
+     * nothing half-converted is ever written (bulk and imported drafts both come through apply()).
+     *
+     * @param int $id
+     * @param int $storeId
+     * @param string $field
+     * @param string $value cleaned text
+     * @param int $draftId named in the refusal when given (0 = none)
+     * @return string
+     * @throws LocalizedException
+     */
+    public function prepared(int $id, int $storeId, string $field, string $value, int $draftId = 0): string
+    {
+        $converted = $this->dynamicValues->convert([$field => $value], $id, $storeId);
+        $this->refuse($converted['warnings'], $draftId);
+        $text = $converted['values'][$field];
+        // A plain field is one line of at most 255 characters: text without markers is left as it is (clean() capped it),
+        // a converted one that outgrew the cap is refused, never cut in the middle of an inserted value.
+        if (!in_array($field, ['description', 'short_description'], true) && $text !== $value && mb_strlen($text) > 255) {
+            $this->refuse([(string)__('The text is too long after the values were inserted (%1 characters, at most 255).', mb_strlen($text))], $draftId);
+        }
+        return $text;
+    }
+
+    /**
+     * FAQ rows (JSON) with markers in questions and answers turned into plain values.
+     *
+     * @param int $id
+     * @param int $storeId
+     * @param string $json cleaned FAQ JSON
+     * @param int $draftId
+     * @return string
+     * @throws LocalizedException
+     */
+    private function preparedFaq(int $id, int $storeId, string $json, int $draftId): string
+    {
+        $rows = (array)json_decode($json, true);
+        $problems = [];
+        foreach ($rows as $i => $row) {
+            $converted = $this->dynamicValues->convert($row, $id, $storeId);
+            $rows[$i] = $converted['values'];
+            $problems = array_merge($problems, $converted['warnings']);
+        }
+        $this->refuse(array_values(array_unique($problems)), $draftId);
+        return (string)json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * @param list<string> $problems
+     * @param int $draftId named in the refusal when given (0 = none)
+     * @return void
+     * @throws LocalizedException when there is any problem
+     */
+    private function refuse(array $problems, int $draftId): void
+    {
+        if ($problems) {
+            throw new LocalizedException($draftId > 0
+                ? __('Draft %1: not applied. %2', $draftId, implode(' ', $problems))
+                : __('The draft was not applied: %1', implode(' ', $problems)));
+        }
     }
 
     /**

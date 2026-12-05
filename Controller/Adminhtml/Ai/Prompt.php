@@ -18,6 +18,7 @@ use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Module\Manager;
 use SMCstylus\MainCore\Logger\LoggerManager;
+use SMCstylus\SeoLite\Model\Ai\DynamicValues;
 use SMCstylus\SeoLite\Model\Ai\ManualDrafts;
 
 class Prompt extends AbstractAi
@@ -29,6 +30,8 @@ class Prompt extends AbstractAi
     private ManualDrafts $manual;
     /** @var LoggerManager */
     private LoggerManager $logger;
+    /** @var DynamicValues */
+    private DynamicValues $dynamicValues;
 
     /**
      * @param Context $context
@@ -36,12 +39,14 @@ class Prompt extends AbstractAi
      * @param Manager $modules
      * @param ManualDrafts $manual
      * @param LoggerManager $logger
+     * @param DynamicValues $dynamicValues
      */
-    public function __construct(Context $context, JsonFactory $json, Manager $modules, ManualDrafts $manual, LoggerManager $logger)
+    public function __construct(Context $context, JsonFactory $json, Manager $modules, ManualDrafts $manual, LoggerManager $logger, DynamicValues $dynamicValues)
     {
         parent::__construct($context, $json, $modules);
         $this->manual = $manual;
         $this->logger = $logger;
+        $this->dynamicValues = $dynamicValues;
     }
 
     /**
@@ -60,16 +65,18 @@ class Prompt extends AbstractAi
         try {
             if ($answer !== '') {
                 $values = ManualDrafts::answer(mb_substr($answer, 0, self::ANSWER_MAX));
+                $converted = $this->dynamicValues->convert($values, max(0, (int)$r->getParam('id')), max(0, (int)$r->getParam('store')));
                 return $result->setData($values
-                    ? ['ok' => true, 'values' => $values]
+                    ? ['ok' => true, 'values' => $converted['values'], 'warnings' => $converted['warnings']]
                     : ['ok' => false, 'error' => (string)__('No JSON object with the asked keys was found in the answer.'), 'code' => 'bad_request']);
             }
             return $result->setData(['ok' => true, 'text' => $this->manual->productPrompt(
                 max(0, (int)$r->getParam('id')),
                 max(0, (int)$r->getParam('store')),
                 array_map('strval', (array)$r->getParam('fields', [])),
-                (bool)$r->getParam('template'),
-                max(0, (int)$r->getParam('agent'))
+                (string)($r->getParam('template_mode') ?: ($r->getParam('template') ? 'template' : 'none')),
+                max(0, (int)$r->getParam('agent')),
+                $this->currentTexts()
             )]);
         } catch (LocalizedException $e) {
             return $result->setData(['ok' => false, 'error' => $e->getMessage(), 'code' => 'bad_request']);

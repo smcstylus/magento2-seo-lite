@@ -40,7 +40,11 @@ define([
             keyphrase: 'smc_keyphrase',
             og_title: 'smc_og_title',
             og_description: 'smc_og_description'
-        };
+        },
+        TEMPLATE_MODES = ['none', 'template', 'adapt', 'keep'],
+        /** How long a button shows its done state, and how long the target field flashes (ms). */
+        DONE_MS = 2000,
+        FLASH_MS = 1200;
 
     /** localStorage, which a private window or blocked site data may refuse. */
     function stored(key, value) {
@@ -55,6 +59,59 @@ define([
         }
 
         return null;
+    }
+
+    /**
+     * Button feedback: the item shows its done state (put|apply|copy) for a moment.
+     *
+     * @param {Object} item with observable done
+     * @param {String} kind
+     */
+    function markDone(item, kind) {
+        clearTimeout(item.timer);
+        item.done(kind);
+        item.timer = setTimeout(function () {
+            item.done('');
+        }, DONE_MS);
+    }
+
+    /**
+     * Flashes the wrapper of a form field (no scrolling, so several suggestions can be applied in a row).
+     *
+     * @param {Object} f form field component
+     */
+    function flash(f) {
+        var box = f.uid ? $('#' + f.uid).closest('.admin__field') : $();
+
+        if (!box.length) {
+            box = $('.admin__field[data-index="' + f.index + '"]').first();
+        }
+
+        if (!box.length) {
+            return;
+        }
+
+        clearTimeout(box.data('smcFlash'));
+        box.removeClass('smc-flash');
+        box[0].offsetWidth; // reflow: restarts the animation when it is still running
+        box.addClass('smc-flash').data('smcFlash', setTimeout(function () {
+            box.removeClass('smc-flash');
+        }, FLASH_MS));
+    }
+
+    /** Selects the text of an element (the Copy fallback when the clipboard is refused). */
+    function selectText(el) {
+        var range, sel;
+
+        if (!el) {
+            return;
+        }
+
+        range = document.createRange();
+        range.selectNodeContents(el);
+        sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
     }
 
     function escapeHtml(text) {
@@ -188,11 +245,15 @@ define([
             aiBusy: false,
             aiError: '',
             aiResult: null,
+            aiWarnings: [],
+            aiMetaWarnings: [],
+            aiStatus: '',
             contentResult: null,
             tplMeta: false,
-            tplContent: false,
+            tplMode: 'none',
             promptFields: ['meta_title', 'meta_description', 'keyphrase', 'social', 'name', 'description', 'short_description'],
-            promptTpl: false,
+            promptMode: 'none',
+            promptWarnings: [],
             promptText: '',
             promptAnswer: '',
             promptError: '',
@@ -203,7 +264,7 @@ define([
         /** @inheritdoc */
         initObservable: function () {
             this._super().observe('entityName previewMode aiProvider aiModel aiAgent aiReasoning aiBusy aiError aiResult ' +
-                'contentResult tplMeta tplContent promptFields promptTpl promptText promptAnswer promptError promptCopied promptApplied');
+                'aiWarnings aiMetaWarnings aiStatus contentResult tplMeta tplMode promptFields promptMode promptWarnings promptText promptAnswer promptError promptCopied promptApplied');
 
             return this;
         },
@@ -228,6 +289,15 @@ define([
             this.aiAgents = ai && ai.agents ? ai.agents.map(function (name, i) {
                 return {i: i, name: name};
             }) : [];
+            // Radio group of the 4 template modes; the name ties the radios of one group together.
+            this.modes = [
+                {key: 'none', label: $t('No template')},
+                {key: 'template', label: $t('Template')},
+                {key: 'adapt', label: $t('Template + adapt current content')},
+                {key: 'keep', label: $t('Template + keep current content')}
+            ];
+            this.modeName = 'smc-tpl-' + this.name;
+            this.promptModeName = 'smc-ptpl-' + this.name;
             this.promptGroups = {
                 meta: [{key: 'meta_title', label: $t('Title')}, {key: 'meta_description', label: $t('Description')},
                     {key: 'keyphrase', label: $t('Keyphrase')}, {key: 'social', label: $t('Social')}],
@@ -306,6 +376,9 @@ define([
 
             this.aiBusy(true);
             this.aiError('');
+            this.aiStatus('');
+            this.aiWarnings([]);
+            this.aiMetaWarnings([]);
             $.ajax({
                 url: ai.url,
                 type: 'POST',
@@ -338,6 +411,7 @@ define([
                     return;
                 }
 
+                self.aiMetaWarnings(r.warnings || []);
                 self.aiResult({
                     info: r.agent + ', ' + (self.aiModelLabel() || r.model),
                     source: ai.product ? r.source : '',
@@ -351,7 +425,8 @@ define([
                             label: $t(def.label),
                             field: def.field,
                             items: r.suggestions[k].map(function (text) {
-                                return {text: text, len: text.length, max: max, cls: text.length > max ? 'r' : 'g'};
+                                return {text: text, len: text.length, max: max, cls: text.length > max ? 'r' : 'g',
+                                    done: ko.observable(''), inField: ko.observable(false)};
                             })
                         };
                     })
@@ -365,14 +440,17 @@ define([
         },
 
         /**
-         * The rows' "Use template" switches, remembered per admin user in this browser (default off).
+         * The Metadata "Use template" switch and the Content template mode, remembered per admin user in this
+         * browser (default off / none). The first version stored a Content switch: on = Template.
          */
         initSwitches: function () {
             // ponytail: the user is read from the admin header (username); a missing header shares one key.
             var user = $.trim($('.admin__action-dropdown-text .admin-user-account-text').first().text()),
+                modeKey = 'smc-seolite:tplMode:' + user,
+                mode = stored(modeKey),
                 self = this;
 
-            ['tplMeta', 'tplContent'].forEach(function (name) {
+            ['tplMeta'].forEach(function (name) {
                 var key = 'smc-seolite:' + name + ':' + user;
 
                 self[name](stored(key) === '1');
@@ -380,6 +458,52 @@ define([
                     stored(key, on ? '1' : '0');
                 });
             });
+
+            if (TEMPLATE_MODES.indexOf(mode) === -1) {
+                mode = stored('smc-seolite:tplContent:' + user) === '1' ? 'template' : 'none';
+            }
+
+            this.tplMode(mode);
+            this.tplMode.subscribe(function (value) {
+                stored(modeKey, value);
+            });
+        },
+
+        /**
+         * The product form field of a Content item, found by data scope: the index "name" is also used by the
+         * product grids of the form (related, upsell...).
+         *
+         * @param {String} field name|description|short_description
+         * @returns {Object|null}
+         */
+        productField: function (field) {
+            var f = registry.get({ns: this.ns, dataScope: 'data.product.' + CONTENT_FIELDS[field].field});
+
+            return f && typeof f.value === 'function' ? f : null;
+        },
+
+        /**
+         * The form's current text per Content field (unsaved edits included), for the adapt and keep modes only.
+         *
+         * @param {String} mode none|template|adapt|keep
+         * @returns {Object}
+         */
+        currentTexts: function (mode) {
+            var out = {},
+                self = this;
+
+            if (mode !== 'adapt' && mode !== 'keep') {
+                return out;
+            }
+
+            Object.keys(CONTENT_FIELDS).forEach(function (k) {
+                var f = self.productField(k),
+                    v = f ? f.value() : '';
+
+                out[k] = v === null || v === undefined ? '' : String(v);
+            });
+
+            return out;
         },
 
         /**
@@ -398,6 +522,8 @@ define([
 
             this.aiBusy(true);
             this.aiError('');
+            this.aiWarnings([]);
+            this.aiStatus('');
             $.ajax({
                 url: ai.contentUrl,
                 type: 'POST',
@@ -411,7 +537,8 @@ define([
                     model: this.aiModel(),
                     agent: this.aiAgent(),
                     reasoning: this.aiReasoning(),
-                    template: this.tplContent() ? 1 : 0
+                    template_mode: this.tplMode(),
+                    current: this.currentTexts(this.tplMode())
                 }
             }).done(function (r) {
                 var old = self.contentResult(),
@@ -425,12 +552,14 @@ define([
 
                 items = Object.keys(CONTENT_FIELDS).map(function (k) {
                     if (r.values[k] !== undefined) {
-                        return {field: k, label: $t(CONTENT_FIELDS[k].label), value: r.values[k], isHtml: k !== 'name', source: r.source};
+                        return {field: k, label: $t(CONTENT_FIELDS[k].label), value: r.values[k], isHtml: k !== 'name', source: r.source,
+                            done: ko.observable(''), inField: ko.observable(false)};
                     }
 
                     return action !== 'all' && old ? old.items.filter(function (i) { return i.field === k; })[0] : null;
                 }).filter(Boolean);
 
+                self.aiWarnings(r.warnings || []);
                 self.contentResult({info: r.agent + ', ' + (self.aiModelLabel() || r.model), items: items});
             }).fail(function () {
                 self.aiError($t('The suggestions could not be generated.'));
@@ -445,15 +574,15 @@ define([
          *
          * @param {String} field
          * @param {String} value cleaned on the server (plain text for the name, simple HTML otherwise)
+         * @returns {Boolean} false when the field was not found
          */
         aiPut: function (field, value) {
-            // By data scope: the index "name" is also used by the product grids of the form (related, upsell...).
-            var f = registry.get({ns: this.ns, dataScope: 'data.product.' + CONTENT_FIELDS[field].field});
+            var f = this.productField(field);
 
-            if (!f || typeof f.value !== 'function') {
+            if (!f) {
                 this.aiError($t('The product form field was not found.'));
 
-                return;
+                return false;
             }
 
             if (typeof f.isUseDefault === 'function' && f.isUseDefault()) {
@@ -465,35 +594,90 @@ define([
             } else {
                 f.value(value);
             }
+
+            flash(f);
+
+            return true;
         },
 
         /**
-         * Copies a text to the clipboard (a hidden textarea and execCommand where the Clipboard API is missing).
+         * "Put in field" of a Content card: fills the field and confirms it (button, badge, status line).
+         *
+         * @param {Object} item
+         */
+        aiPutItem: function (item) {
+            if (this.aiPut(item.field, item.value)) {
+                this.confirm(item, 'put', item.label);
+            }
+        },
+
+        /**
+         * "Copy" of a Content card; selects the text when the browser refuses the clipboard.
+         *
+         * @param {Object} item
+         * @param {Event} event
+         */
+        aiCopyItem: function (item, event) {
+            var box = $(event.target).closest('.smc-sg').find('.smc-ai-text')[0],
+                self = this;
+
+            this.aiCopy(item.value).then(function (done) {
+                if (done) {
+                    markDone(item, 'copy');
+                } else {
+                    selectText(box);
+                    self.aiStatus($t('Selected: press Ctrl+C to copy.'));
+                }
+            });
+        },
+
+        /**
+         * Shows that a value went into a field: the button, the "in field" badge and the status line.
+         *
+         * @param {Object} item
+         * @param {String} kind put|apply
+         * @param {String} label heading of the field
+         */
+        confirm: function (item, kind, label) {
+            item.inField(true);
+            markDone(item, kind);
+            this.aiStatus($t('%1 put in field – press Save to keep it.').replace('%1', label));
+        },
+
+        /**
+         * Copies a text to the clipboard (a hidden textarea and execCommand where the Clipboard API is missing or
+         * refuses).
          *
          * @param {String} text
-         * @returns {Boolean} false when the browser refused
+         * @returns {Promise<Boolean>} false when the browser refused
          */
         aiCopy: function (text) {
-            var area = $('<textarea readonly></textarea>').css({position: 'fixed', top: 0, left: '-9999px'}).val(text),
-                done;
+            var fallback = function () {
+                var area = $('<textarea readonly></textarea>').css({position: 'fixed', top: 0, left: '-9999px'}).val(text),
+                    done;
+
+                area.appendTo(document.body)[0].select();
+
+                try {
+                    done = document.execCommand('copy');
+                } catch (e) {
+                    done = false;
+                }
+
+                area.remove();
+
+                return done;
+            };
 
             if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(text);
-
-                return true;
+                return navigator.clipboard.writeText(text).then(function () {
+                    return true;
+                }, function () {
+                    return fallback();
+                });
             }
 
-            area.appendTo(document.body)[0].select();
-
-            try {
-                done = document.execCommand('copy');
-            } catch (e) {
-                done = false;
-            }
-
-            area.remove();
-
-            return done;
+            return Promise.resolve(fallback());
         },
 
         /** @param {Element} el the hidden modal content of the template */
@@ -512,7 +696,7 @@ define([
                 });
             }
 
-            this.promptTpl(this.tplMeta() || this.tplContent());
+            this.promptMode(this.tplMode() === 'none' && this.tplMeta() ? 'template' : this.tplMode());
             this.promptError('');
             this.promptModal.modal('openModal');
         },
@@ -527,6 +711,7 @@ define([
                 fields = fields.concat(k === 'social' ? ['og_title', 'og_description'] : [k]);
             });
             this.promptError('');
+            this.promptWarnings([]);
             this.promptCopied('');
             this.promptApplied('');
             this.aiBusy(true);
@@ -534,7 +719,15 @@ define([
                 url: ai.promptUrl,
                 type: 'POST',
                 dataType: 'json',
-                data: {form_key: window.FORM_KEY, id: ai.id, store: ai.store, agent: this.aiAgent(), fields: fields, template: this.promptTpl() ? 1 : 0}
+                data: {
+                    form_key: window.FORM_KEY,
+                    id: ai.id,
+                    store: ai.store,
+                    agent: this.aiAgent(),
+                    fields: fields,
+                    template_mode: this.promptMode(),
+                    current: this.currentTexts(this.promptMode())
+                }
             }).done(function (r) {
                 if (!r || !r.ok) {
                     self.promptError(r && r.error ? r.error : $t('The prompt could not be built.'));
@@ -552,13 +745,15 @@ define([
 
         /** Copies the prompt; selects it when the browser refuses, so Ctrl+C still works. */
         aiPromptCopy: function () {
-            var done = this.aiCopy(this.promptText());
+            var self = this;
 
-            if (!done) {
-                $(this.promptEl).find('.smc-ai-prompt-text').trigger('focus').trigger('select');
-            }
+            this.aiCopy(this.promptText()).then(function (done) {
+                if (!done) {
+                    $(self.promptEl).find('.smc-ai-prompt-text').trigger('focus').trigger('select');
+                }
 
-            this.promptCopied(done ? $t('Copied.') : $t('Selected: press Ctrl+C to copy.'));
+                self.promptCopied(done ? $t('Copied.') : $t('Selected: press Ctrl+C to copy.'));
+            });
         },
 
         /** Cleans the pasted answer on the server and fills the SEO and product form fields with it (no save). */
@@ -567,13 +762,14 @@ define([
                 self = this;
 
             this.promptError('');
+            this.promptWarnings([]);
             this.promptApplied('');
             this.aiBusy(true);
             $.ajax({
                 url: ai.promptUrl,
                 type: 'POST',
                 dataType: 'json',
-                data: {form_key: window.FORM_KEY, answer: this.promptAnswer()}
+                data: {form_key: window.FORM_KEY, id: ai.id, store: ai.store, answer: this.promptAnswer()}
             }).done(function (r) {
                 if (!r || !r.ok) {
                     self.promptError(r && r.error ? r.error : $t('The answer could not be read.'));
@@ -581,6 +777,7 @@ define([
                     return;
                 }
 
+                self.promptWarnings(r.warnings || []);
                 Object.keys(r.values).forEach(function (k) {
                     if (PROMPT_META[k]) {
                         self.aiApply(PROMPT_META[k], r.values[k]);
@@ -615,7 +812,7 @@ define([
             var f = this.field(field);
 
             if (!f) {
-                return;
+                return false;
             }
 
             if (typeof f.isUseDefault === 'function' && f.isUseDefault()) {
@@ -623,6 +820,22 @@ define([
             }
 
             f.value(text);
+            flash(f);
+
+            return true;
+        },
+
+        /**
+         * "Apply" of a metadata suggestion: fills the field and confirms it (button, badge, status line).
+         *
+         * @param {Object} item
+         * @param {String} field
+         * @param {String} label heading of the field
+         */
+        aiApplyItem: function (item, field, label) {
+            if (this.aiApply(field, item.text)) {
+                this.confirm(item, 'apply', label);
+            }
         },
 
         /** Inputs that only post values (store view, the Blog's other store views' meta values). */

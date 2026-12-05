@@ -94,7 +94,7 @@
             <section class="smc-card smc-ai">
                 <div class="smc-card-h"><h3 translate="'AI metadata'"></h3><p translate="'Uses the AI connectors configured in Main Core. Suggestions only fill the form.'"></p></div>
                 <!-- ko ifnot: panel.ai.on -->
-                <div class="smc-info smc-info-top"><span><span data-bind="i18n: panel.ai.reason === 'no_provider' ? 'No connected AI provider: connect one in Main Core > AI Connectors' : 'AI is off in Main Core > AI Connectors'"></span> <a attr="href: panel.ai.offUrl" target="_blank" rel="noopener" translate="'Open the AI settings'"></a></span></div>
+                <div class="smc-info smc-info-top"><span><span data-bind="text: panel.ai.reason === 'no_provider' ? $t('No connected AI provider: connect one in Main Core > AI Connectors') : $t('AI is off in Main Core > AI Connectors')"></span> <a attr="href: panel.ai.offUrl" target="_blank" rel="noopener" translate="'Open the AI settings'"></a></span></div>
                 <!-- /ko -->
                 <!-- ko if: panel.ai.on -->
                 <div class="smc-grid3">
@@ -117,7 +117,7 @@
                     <button type="button" class="action-default scalable" click="aiGenerate.bind($data, 'social')" attr="disabled: aiBusy(), title: $t('Open Graph title and description.')" translate="'Social'"></button>
                     <button type="button" class="action-default scalable" click="aiGenerate.bind($data, 'improve')" attr="disabled: aiBusy(), title: $t('Rewrites the current values, keeps their meaning.')" translate="'Improve existing'"></button>
                     <button type="button" class="action-default scalable" click="aiGenerate.bind($data, 'variants')" attr="disabled: aiBusy(), title: $t('Three alternatives for title and description.')" translate="'3 variants'"></button>
-                    <label class="smc-ai-tpl" if="panel.ai.product" attr="title: $t('Sends the AI templates of the store view with these buttons (SEO — AI and templates > AI templates).')"><input type="checkbox" data-bind="checked: tplMeta"/> <span translate="'Use template'"></span></label>
+                    <label class="smc-switch smc-ai-tpl" if="panel.ai.product" attr="title: $t('Sends the AI templates of the store view with these buttons (SEO — AI and templates > AI templates).')"><input type="checkbox" role="switch" data-bind="checked: tplMeta"/><span class="smc-switch-ui" aria-hidden="true"></span><span translate="'Use template'"></span></label>
                     <span class="smc-sub" if="aiBusy() && !panel.ai.product" translate="'Generating...'"></span>
                 </div>
                 <!-- ko if: panel.ai.product -->
@@ -127,12 +127,22 @@
                     <button type="button" class="action-default scalable" click="aiContent.bind($data, 'name')" attr="disabled: aiBusy(), title: $t('Only the product name.')" translate="'Title'"></button>
                     <button type="button" class="action-default scalable" click="aiContent.bind($data, 'description')" attr="disabled: aiBusy(), title: $t('Only the product description.')" translate="'Description'"></button>
                     <button type="button" class="action-default scalable" click="aiContent.bind($data, 'short_description')" attr="disabled: aiBusy(), title: $t('Only the short description.')" translate="'Short description'"></button>
-                    <label class="smc-ai-tpl" attr="title: $t('Sends the AI templates of the store view with these buttons (SEO — AI and templates > AI templates).')"><input type="checkbox" data-bind="checked: tplContent"/> <span translate="'Use template'"></span></label>
                     <span class="smc-sub" if="aiBusy()" translate="'Generating...'"></span>
+                </div>
+                <div class="smc-modes" role="radiogroup" attr="'aria-labelledby': modeName + '-l', title: $t('Template mode of the Content buttons: whether they send the AI templates of the store view (SEO — AI and templates > AI templates) and the current text of the field.')">
+                    <span class="smc-ai-row" attr="id: modeName + '-l'" translate="'Template mode'"></span>
+                    <!-- ko foreach: modes -->
+                    <label><input type="radio" data-bind="attr: {name: $parent.modeName}, value: key, checked: $parent.tplMode"/> <span text="label"></span></label>
+                    <!-- /ko -->
                 </div>
                 <!-- /ko -->
                 <!-- ko if: aiError -->
                 <div class="smc-ai-err" role="alert" text="aiError"></div>
+                <!-- /ko -->
+                <!-- ko if: aiMetaWarnings().length -->
+                <div class="smc-ai-warns" data-bind="foreach: aiMetaWarnings">
+                    <div class="smc-ai-err" role="alert" text="$data"></div>
+                </div>
                 <!-- /ko -->
                 <!-- ko with: aiResult -->
                 <div class="smc-sugg">
@@ -140,13 +150,16 @@
                     <p class="smc-sub smc-ai-src" if="source" text="source"></p>
                     <div class="smc-sugg-cols" data-bind="foreach: sections">
                         <div>
-                            <h4 text="label"></h4>
                             <!-- ko foreach: items -->
-                            <div class="smc-sg">
-                                <p text="text"></p>
-                                <div class="smc-sg-meta">
+                            <div class="smc-sg" data-bind="css: {'smc-infield': inField}">
+                                <div class="smc-sg-h">
+                                    <span class="smc-sg-title" text="$parent.label"></span>
                                     <span class="smc-pill smc-pill-sm" data-bind="css: cls, text: len + ' / ' + max"></span>
-                                    <button type="button" class="action-default scalable" data-bind="click: function () { $parents[2].aiApply($parent.field, text); }, i18n: 'Apply'"></button>
+                                    <span class="smc-badge" if="inField" translate="'in field'"></span>
+                                </div>
+                                <p class="smc-ai-text" text="text"></p>
+                                <div class="smc-sg-meta">
+                                    <button type="button" class="action-primary" data-bind="css: {'smc-done': done() === 'apply'}, click: function () { $parents[2].aiApplyItem($data, $parent.field, $parent.label); }, text: done() === 'apply' ? $t('✓ Applied') : $t('Apply')"></button>
                                 </div>
                             </div>
                             <!-- /ko -->
@@ -155,18 +168,26 @@
                     <p class="smc-sub" translate="'Suggestions fill the form; nothing is saved until you press Save.'"></p>
                 </div>
                 <!-- /ko -->
+                <!-- ko if: aiWarnings().length -->
+                <div class="smc-ai-warns" data-bind="foreach: aiWarnings">
+                    <div class="smc-ai-err" role="alert" text="$data"></div>
+                </div>
+                <!-- /ko -->
                 <!-- ko with: contentResult -->
                 <div class="smc-sugg">
                     <div class="smc-sugg-h"><b translate="'AI content'"></b><span class="smc-sub" text="info"></span></div>
                     <!-- ko foreach: items -->
-                    <div class="smc-sg">
-                        <h4 text="label"></h4>
-                        <p class="smc-sub smc-ai-src" text="source"></p>
-                        <!-- ko if: isHtml --><div class="smc-ai-html" html="value"></div><!-- /ko -->
-                        <!-- ko ifnot: isHtml --><p text="value"></p><!-- /ko -->
+                    <div class="smc-sg" data-bind="css: {'smc-infield': inField}">
+                        <div class="smc-sg-h">
+                            <h4 text="label"></h4>
+                            <span class="smc-sub smc-ai-src" if="source" text="source"></span>
+                            <span class="smc-badge" if="inField" translate="'in field'"></span>
+                        </div>
+                        <!-- ko if: isHtml --><div class="smc-ai-html smc-ai-text" html="value"></div><!-- /ko -->
+                        <!-- ko ifnot: isHtml --><p class="smc-ai-text" text="value"></p><!-- /ko -->
                         <div class="smc-sg-meta">
-                            <button type="button" class="action-default scalable" data-bind="click: function () { $parents[1].aiPut(field, value); }, i18n: 'Put in field'"></button>
-                            <button type="button" class="action-default scalable" data-bind="click: function () { $parents[1].aiCopy(value); }, i18n: 'Copy'"></button>
+                            <button type="button" class="action-primary" data-bind="css: {'smc-done': done() === 'put'}, click: function () { $parents[1].aiPutItem($data); }, text: done() === 'put' ? $t('✓ Put in field') : $t('Put in field')"></button>
+                            <button type="button" class="action-default scalable" data-bind="css: {'smc-done': done() === 'copy'}, click: function (d, e) { $parents[1].aiCopyItem($data, e); }, text: done() === 'copy' ? $t('✓ Copied') : $t('Copy')"></button>
                             <button type="button" class="action-default scalable" data-bind="click: function () { $parents[1].aiContent(field); }, disable: $parents[1].aiBusy, i18n: 'Again'"></button>
                         </div>
                     </div>
@@ -174,6 +195,7 @@
                     <p class="smc-sub" translate="'Put in field fills the product form; nothing is saved until you press Save.'"></p>
                 </div>
                 <!-- /ko -->
+                <p class="smc-ai-status" role="status" aria-live="polite" text="aiStatus"></p>
                 <!-- /ko -->
                 <!-- ko if: panel.ai.product -->
                 <div class="smc-ai-btns">
@@ -184,22 +206,30 @@
                         <fieldset>
                             <legend translate="'Metadata'"></legend>
                             <!-- ko foreach: promptGroups.meta -->
-                            <label><input type="checkbox" data-bind="checkedValue: key, checked: $parent.promptFields"/> <span text="label"></span></label>
+                            <label class="smc-switch"><input type="checkbox" role="switch" data-bind="checkedValue: key, checked: $parent.promptFields"/><span class="smc-switch-ui" aria-hidden="true"></span><span text="label"></span></label>
                             <!-- /ko -->
                         </fieldset>
                         <fieldset>
                             <legend translate="'Content'"></legend>
                             <!-- ko foreach: promptGroups.content -->
-                            <label><input type="checkbox" data-bind="checkedValue: key, checked: $parent.promptFields"/> <span text="label"></span></label>
+                            <label class="smc-switch"><input type="checkbox" role="switch" data-bind="checkedValue: key, checked: $parent.promptFields"/><span class="smc-switch-ui" aria-hidden="true"></span><span text="label"></span></label>
                             <!-- /ko -->
                         </fieldset>
                     </div>
+                    <div class="smc-modes" role="radiogroup" attr="'aria-labelledby': promptModeName + '-l'">
+                        <span class="smc-ai-row" attr="id: promptModeName + '-l'" translate="'Template mode'"></span>
+                        <!-- ko foreach: modes -->
+                        <label><input type="radio" data-bind="attr: {name: $parent.promptModeName}, value: key, checked: $parent.promptMode"/> <span text="label"></span></label>
+                        <!-- /ko -->
+                    </div>
                     <div class="smc-ai-btns">
-                        <label class="smc-ai-tpl"><input type="checkbox" data-bind="checked: promptTpl"/> <span translate="'Use template'"></span></label>
                         <button type="button" class="action-primary" click="aiPromptBuild" attr="disabled: aiBusy()" translate="'Generate prompt'"></button>
                     </div>
                     <!-- ko if: promptError -->
                     <div class="smc-ai-err" role="alert" text="promptError"></div>
+                    <!-- /ko -->
+                    <!-- ko foreach: promptWarnings -->
+                    <div class="smc-ai-err" role="alert" text="$data"></div>
                     <!-- /ko -->
                     <!-- ko if: promptText -->
                     <textarea class="admin__control-textarea smc-ai-prompt-text" rows="14" readonly="readonly" data-bind="value: promptText"></textarea>

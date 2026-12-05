@@ -46,6 +46,7 @@ Every feature has its own switch; everything that changes the storefront or call
 - PHP 8.1 – 8.2
 - [SMCstylus_MainCore](https://github.com/smcstylus/magento2-main-core) 1.30.2 or later
 - Optional: SMCstylus Blog, for the Blog panels, translations, BlogPosting and audit rows
+- Optional: [SMCstylus_ProductShortcodes](https://github.com/smcstylus/magento2-product-shortcodes) 1.4.0 or later, for the storefront values of dynamic values (without it the fallback text shows)
 
 ## Install
 
@@ -80,7 +81,7 @@ Four sections in **Stores → Configuration → SMCstylus**, joined by a tab bar
   - Shipping, Returns
   - Trust block, FAQ, Image alt text, Automatic 301 for products
 - **SEO — AI & templates**
-  - AI (provider, model, agents, images), AI templates (one per panel button, extra product facts)
+  - AI (provider, model, agents, images), AI templates (one per panel button, extra product facts, values that count as no value)
   - AI drafts, Fallback templates
 - **SEO — Integrations & tools**
   - Audit: content checks, 404 log, IndexNow, Google Search Console, Legacy cleanup
@@ -97,6 +98,8 @@ Four sections in **Stores → Configuration → SMCstylus**, joined by a tab bar
 - Scores (coverage, length, keyphrase, relevance, social) and a Google and social preview update as you type.
 - The AI card suggests the title, description, keyphrase and social texts through the Main Core AI connectors; **Apply** fills the form, nothing is saved before **Save**.
 - On products, a second row (**Content**) writes the product name, description and short description (**Put in field**, Page Builder included), each row has a **Use template** switch for the store view's AI templates, and **Generate AI prompt** builds a prompt to paste into a chat assistant, then applies its answer.
+- AI result buttons show a check mark, flash the filled field and report in a status line. The Content row has a template choice: **No template**, **Template**, **Template + adapt current content** or **Template + keep current content**; on/off options in the panel are switches.
+- Dynamic values: `{var:CODE}` and `{attribute:CODE}` in AI templates become ProductShortcodes spans (`smc-sc smc-sc--var_CODE`); broken or empty markers are reported and the draft is refused. The prompt of a product names its markers that have no value (empty, `0`, or listed in the setting "Values that count as no value", e.g. `availability: 110`) so the AI leaves out that sentence.
 - Switch: **Where the SMCstylus SEO panel is used** (SEO — General). AI needs SeoLite allowed in **Main Core → AI Connectors**.
 
 <a href="media/readme/ai-card.png"><img src="media/readme/ai-card.png" alt="The AI card after Generate all: three suggestions each for the SEO title, meta description, focus keyphrase and Open Graph texts, with their length and an Apply button" width="900"></a>

@@ -3,6 +3,23 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.11.0] - 2026-12-05
+
+Requires SMCstylus Main Core 1.30.2 (unchanged). Suggests SMCstylus ProductShortcodes 1.4.0 or later for the storefront values of dynamic values (soft: without it the fallback text shows).
+
+### Added
+
+- **Content template modes** on the Content row (and in the prompt window): No template, Template, Template + adapt current content (the AI rewrites the form's current text on the template's structure), Template + keep current content (the current wording stays, laid on the template's structure). The old Use template switch maps to Template.
+- **Dynamic values**: `{var:CODE}` (Custom Variable) and `{attribute:CODE}` (product attribute) markers in AI templates become ProductShortcodes spans (`<span class="smc-sc smc-sc--var_CODE">fallback</span>`), so the storefront shows the live value. Broken or empty markers are reported and such drafts are refused.
+- `{attribute:NAME}` also resolves the ProductShortcodes built-ins (`price_with_vat`, `price`, `sku`, `weight`, `area_from_size`...) when that module is enabled; spans stored entity-escaped by Page Builder are turned back into markers when the AI adapts the current text. The "copy markers exactly" rule is part of every prompt that embeds a template with markers (panel, background drafts, ChatGPT export), once.
+
+- **Values that count as no value** (AI templates group, store view scope): `attribute_code: option id or label, ...` per line. Matching values count as no value for `{attribute:CODE}` and in the product facts. The prompt of a product lists its markers without a value (empty, `0` or these values) and tells the model to leave out the sentence or clause that would contain them; a number `0` is no longer given as a product fact.
+
+### Changed
+
+- AI result buttons give visible feedback: a check mark on the button, a flash on the filled field and a status line; new card layout.
+- On/off options in the panel are switches.
+
 ## [1.10.0] - 2026-11-17
 
 Requires SMCstylus Main Core 1.30.2 (unchanged).

@@ -760,6 +760,32 @@ class Config
     }
 
     /**
+     * Whether an attribute value counts as no value for AI texts: "Values that count as no value", one line per
+     * attribute, "code: value, value" (option ids or option labels, case-insensitive).
+     *
+     * @param string $code attribute code
+     * @param string $raw stored value (an option id for a select)
+     * @param string $text the value as text (option label)
+     * @param int|null $store
+     * @return bool
+     */
+    public function aiCountsAsNoValue(string $code, string $raw, string $text, ?int $store = null): bool
+    {
+        foreach (preg_split('/\R/', $this->value('ai_templates/no_value', $store)) as $line) {
+            [$c, $list] = array_pad(explode(':', $line, 2), 2, '');
+            if (strtolower(trim($c)) !== strtolower($code)) {
+                continue;
+            }
+            foreach (array_filter(array_map('trim', explode(',', $list)), static fn (string $v): bool => $v !== '') as $v) {
+                if ($v === trim($raw) || mb_strtolower($v) === mb_strtolower(trim($text))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Gallery images sent with a product description draft (0 to 2).
      *
      * @param int|null $store

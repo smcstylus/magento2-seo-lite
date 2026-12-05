@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace SMCstylus\SeoLite\Model\Ai;
 
+use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\UrlInterface;
@@ -42,6 +43,7 @@ class ManualDrafts
      * @param Config $config
      * @param StoreManagerInterface $storeManager
      * @param ResourceConnection $resource
+     * @param ProductRepositoryInterface $products
      */
     public function __construct(
         private readonly Suggestions $suggestions,
@@ -50,7 +52,8 @@ class ManualDrafts
         private readonly DraftQueue $queue,
         private readonly Config $config,
         private readonly StoreManagerInterface $storeManager,
-        private readonly ResourceConnection $resource
+        private readonly ResourceConnection $resource,
+        private readonly ProductRepositoryInterface $products
     ) {
     }
 
@@ -68,6 +71,7 @@ class ManualDrafts
         $imageCount = $this->config->aiDescriptionImages($storeId);
         $blocks = [];
         $withImages = ['product' => 0, 'category' => 0];
+        $leaveOut = [];
         // ponytail: the controller refuses more than MAX_ITEMS; this slice only guards other callers.
         foreach (array_slice($items, 0, self::MAX_ITEMS) as [$type, $id]) {
             $id = (int)$id;
@@ -79,6 +83,12 @@ class ManualDrafts
                 continue;
             }
             $lines = $this->prompts->dataLines($type, $ctx['name'], $ctx);
+            // One task serves every item of the type, so a product's markers without a value are named in its own block.
+            $none = $this->prompts->missingMarkers($ctx, $this->config->aiDescriptionTemplate($type, $storeId));
+            if ($none) {
+                $lines[] = 'Markers without a value: ' . implode(', ', $none);
+                $leaveOut[$type] = true;
+            }
             $path = $this->requestPath($type, $id, $storeId);
             if ($path !== '') {
                 $lines[] = 'Page URL: ' . $web . $path;
@@ -104,6 +114,9 @@ class ManualDrafts
             $out[] = '## ' . ($type === 'product' ? 'Products' : 'Categories');
             $out[] = '';
             $out[] = $this->prompts->descriptionTask($type, $this->config->aiDescriptionTemplate($type, $storeId), $withImages[$type], true);
+            if (isset($leaveOut[$type])) {
+                $out[] = $this->prompts->itemsMissingRule();
+            }
             $out[] = '';
             array_push($out, ...array_values($list));
         }
@@ -131,13 +144,15 @@ class ManualDrafts
      * @param int $id product id
      * @param int $storeId 0 = the default store view
      * @param list<string> $fields PromptBuilder::SINGLE_FIELDS keys; others are left out
-     * @param bool $useTemplates the store view's AI templates, else the built-in tasks
+     * @param string $mode Suggestions::TEMPLATE_MODES (an unknown one counts as none)
      * @param int $agent index of the panel's agent (tone and limits)
+     * @param array<string,string> $current text by field for adapt and keep; the saved values of the product when empty
      * @return string
      * @throws LocalizedException no field chosen, or the product is not saved
      */
-    public function productPrompt(int $id, int $storeId, array $fields, bool $useTemplates, int $agent = 0): string
+    public function productPrompt(int $id, int $storeId, array $fields, string $mode, int $agent = 0, array $current = []): string
     {
+        $mode = in_array($mode, Suggestions::TEMPLATE_MODES, true) ? $mode : 'none';
         $fields = array_values(array_intersect(array_keys(PromptBuilder::SINGLE_FIELDS), $fields));
         if (!$fields) {
             throw new LocalizedException(__('Choose at least one field.'));
@@ -160,11 +175,16 @@ class ManualDrafts
         if ($urls) {
             $extra[] = 'Image links: ' . implode(' ', $urls);
         }
+        if (in_array($mode, ['adapt', 'keep'], true) && !array_filter($current, static fn ($t) => trim((string)$t) !== '')) {
+            $current = $this->savedText($id, $storeId);
+        }
         $agents = $this->suggestions->agents();
         $locale = $this->suggestions->locale($storeId);
         return $this->prompts->fields([
             'fields' => $fields,
-            'templates' => $useTemplates ? $this->suggestions->templates($storeId) : [],
+            'templates' => $mode !== 'none' ? $this->suggestions->templates($storeId) : [],
+            'mode' => $mode,
+            'current' => $current,
             'language' => $this->suggestions->language($locale, 'en'),
             'locale' => $locale,
             'context' => $ctx,
@@ -173,6 +193,23 @@ class ManualDrafts
             'linked' => true,
             'extra' => $extra,
         ]);
+    }
+
+    /**
+     * The saved name, description and short description of a product in a store view.
+     *
+     * @param int $id
+     * @param int $storeId
+     * @return array<string,string> [] when the product cannot be read
+     */
+    private function savedText(int $id, int $storeId): array
+    {
+        try {
+            $p = $this->products->getById($id, false, $storeId);
+        } catch (\Throwable $e) {
+            return [];
+        }
+        return ['name' => (string)$p->getName(), 'description' => (string)$p->getData('description'), 'short_description' => (string)$p->getData('short_description')];
     }
 
     /**

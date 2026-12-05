@@ -218,7 +218,7 @@ class TrustBlock
      * @param int $storeId
      * @return string
      */
-    private function attributeText(Product $product, string $code, int $storeId): string
+    public function attributeText(Product $product, string $code, int $storeId): string
     {
         $attribute = self::attribute($product, $code);
         $raw = $attribute ? $product->getData((string)$attribute->getAttributeCode()) : null;
@@ -250,7 +250,7 @@ class TrustBlock
      * @param string $v
      * @return bool true for '', 0, 0.000000
      */
-    private static function isEmpty(string $v): bool
+    public static function isEmpty(string $v): bool
     {
         return $v === '' || (is_numeric($v) && (float)$v == 0.0);
     }

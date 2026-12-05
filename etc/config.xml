@@ -171,6 +171,9 @@ utm_*</ignored_params>
                 <image_mode>embedded</image_mode>
                 <agents>{"agent_1":{"name":"Balanced SEO","instructions":"Write a clear, natural title and description that include the focus keyphrase once. No exaggerated claims, no all caps.","tone":"neutral","max_title":"60","max_description":"160"},"agent_2":{"name":"Sales","instructions":"Lead with the benefit and one concrete fact (format, delivery time, sample). End the description with a soft call to action.","tone":"persuasive","max_title":"60","max_description":"160"},"agent_3":{"name":"Technical","instructions":"Prioritise material, dimensions, fire class and use (interior or exterior). Keep the language precise and factual.","tone":"technical","max_title":"60","max_description":"160"}}</agents>
             </ai>
+            <ai_templates>
+                <no_value></no_value>
+            </ai_templates>
         </smc_seolite>
     </default>
 </config>

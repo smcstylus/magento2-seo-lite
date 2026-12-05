@@ -563,7 +563,7 @@
             </group>
             <group id="ai_templates" translate="label comment" sortOrder="90.5" showInDefault="1" showInWebsite="1" showInStore="1">
                 <label>AI templates</label>
-                <comment><![CDATA[Instructions for each AI button of the product SEO panel, per store view, written in the store view's language. A button sends its template only while the "Use template" switch of its row (Metadata or Content) is on; an empty template, or the switch off, keeps the built-in prompt. Placeholders such as [Model] are filled by the model from the product data; every figure must come from the data, the model is told never to invent one. "Generate AI prompt" in the panel uses the same templates.]]></comment>
+                <comment><![CDATA[Instructions for each AI button of the product SEO panel, per store view, written in the store view's language. A Metadata button sends its template only while the "Use template" switch of the Metadata row is on; a Content button follows the template mode of the Content row (No template, Template, Template + adapt current content, Template + keep current content). An empty template, or no template, keeps the built-in prompt. Placeholders such as [Model] are filled by the model from the product data; every figure must come from the data, the model is told never to invent one. "Generate AI prompt" in the panel uses the same templates.]]></comment>
                 <field id="meta_title" translate="label" type="textarea" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
                     <label>Metadata: SEO title</label>
                     <config_path>smc_seolite/ai_templates/meta_title</config_path>
@@ -599,6 +599,11 @@
                     <source_model>SMCstylus\SeoLite\Model\Config\Source\FactAttributes</source_model>
                     <can_be_empty>1</can_be_empty>
                     <comment><![CDATA[Attributes given to every AI prompt of a product (panel, drafts, exports) even when they are not visible on the storefront, e.g. coverage, pieces or weight per box. The model reads the store view label of the attribute: put the unit in the label (e.g. "Length (cm)") so it never guesses one.]]></comment>
+                </field>
+                <field id="no_value" translate="label comment" type="textarea" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Values that count as no value</label>
+                    <config_path>smc_seolite/ai_templates/no_value</config_path>
+                    <comment><![CDATA[One line per attribute: attribute_code: value, value, where a value is an option id or an option label, e.g. "availability: 110, Discontinued". A product with one of these values is treated as having no value for that attribute: its marker {attribute:code} is named in the prompt as "no value" (the AI leaves out the sentence that would contain it) and the attribute is left out of the product facts. Empty: only empty values and 0 count.]]></comment>
                 </field>
             </group>
             <group id="ai_bulk" translate="label comment" sortOrder="91" showInDefault="1">

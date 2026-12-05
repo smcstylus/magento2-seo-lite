@@ -69,4 +69,15 @@ abstract class AbstractAi extends Action implements HttpPostActionInterface
     {
         return $this->json->create()->setData(['ok' => false, 'error' => (string)__('You are not allowed to use AI suggestions for this item.'), 'code' => 'forbidden']);
     }
+
+    /**
+     * The posted "current" array (the form's text by field), scalar values only.
+     *
+     * @return array<string,string>
+     */
+    protected function currentTexts(): array
+    {
+        $raw = $this->getRequest()->getParam('current');
+        return is_array($raw) ? array_map('strval', array_filter($raw, 'is_scalar')) : [];
+    }
 }

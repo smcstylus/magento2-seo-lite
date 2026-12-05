@@ -132,7 +132,6 @@
 .smc-seolite .smc-f .admin__field-service { margin: 0; padding: 0; display: flex; align-items: center; gap: 6px; }
 .smc-seolite .smc-f .admin__field-service .admin__field-label { font-size: 12.5px; font-weight: 400; color: var(--smc-ink-2); }
 .smc-seolite .smc-f .admin__field-option { padding-top: 0; }
-.smc-seolite .smc-f .admin__field-option .admin__field-label:before { top: 0; }
 .smc-seolite .smc-f .admin__field-option .admin__field-label { font-size: 13px; font-weight: 400; color: var(--smc-ink-2); }
 .smc-seolite .smc-f .admin__field-error { margin-top: 2px; }
 .smc-seolite .smc-counter { position: absolute; right: 0; top: 0; font-size: 11.5px; color: var(--smc-muted); font-variant-numeric: tabular-nums; line-height: 17px; z-index: 1; }
@@ -204,10 +203,18 @@
 .smc-seolite .smc-sugg { margin-top: 16px; border-top: 1px solid var(--smc-line-soft); padding-top: 14px; }
 .smc-seolite .smc-sugg-h { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
 .smc-seolite .smc-sugg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 22px; }
-.smc-seolite .smc-sugg h4 { margin: 0 0 8px; font-size: 13px; }
+.smc-seolite .smc-sugg h4, .smc-seolite .smc-sg-title { margin: 0; font-size: 13px; font-weight: 700; }
 .smc-seolite .smc-sg { border: 1px solid var(--smc-line); border-radius: var(--smc-radius-sm); padding: 9px 11px; margin-bottom: 8px; background: var(--smc-surface-2); }
 .smc-seolite .smc-sg p { margin: 0 0 8px; }
-.smc-seolite .smc-sg-meta { display: flex; justify-content: space-between; align-items: center; }
+.smc-seolite .smc-sg-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 8px; }
+.smc-seolite .smc-sg-h .smc-ai-src { margin: 0; }
+.smc-seolite .smc-sg-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px; }
+.smc-seolite .smc-sg.smc-infield { border-color: var(--smc-green-line); }
+.smc-seolite .smc-badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--smc-green-line); background: var(--smc-green-bg); color: var(--smc-green); font-size: 11.5px; font-weight: 600; }
+.smc-seolite .smc-ai-warns .smc-ai-err + .smc-ai-err { margin-top: 6px; }
+.smc-seolite .smc-ai-status { margin: 12px 0 0; font-size: 12.5px; color: var(--smc-green); font-weight: 600; }
+/* Empty: no height but still in the accessibility tree, so the live region announces the first message. */
+.smc-seolite .smc-ai-status:empty { margin: 0; height: 0; overflow: hidden; }
 @media (max-width: 900px) { .smc-seolite .smc-grid3 { grid-template-columns: 1fr; } }
 .smc-seolite .smc-ai .smc-f > label { text-align: left; width: auto; float: none; padding: 0; }
 .smc-seolite .smc-ai-row { min-width: 78px; font-weight: 600; }
@@ -215,15 +222,54 @@
 .smc-seolite .smc-ai-src { margin: -4px 0 8px; }
 .smc-seolite .smc-ai-html { margin-bottom: 8px; }
 .smc-seolite .smc-ai-html ul, .smc-seolite .smc-ai-html ol { margin: 0 0 8px 20px; }
-.smc-seolite .smc-sg-meta button + button { margin-left: 6px; }
+/* Done state of a button after its action worked (Put in field, Apply, Copy). */
+.smc-seolite .smc-sg-meta button.smc-done { background: var(--smc-green); border-color: var(--smc-green); color: #fff; text-shadow: none; }
+/* Template mode radios (Content row and prompt window). */
+.smc-seolite .smc-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 12px; }
+.smc-seolite .smc-modes label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.smc-seolite .smc-modes input[type="radio"] { margin: 0; }
+/* On/off switch: a real checkbox (role=switch) hidden visually, its sibling draws the track and knob. */
+.smc-seolite .smc-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.smc-seolite .smc-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.smc-seolite .smc-switch-ui { flex: none; position: relative; width: 34px; height: 20px; border-radius: 999px; background: #cfd8e3; transition: background-color 160ms ease; }
+.smc-seolite .smc-switch-ui:after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(16 24 40 / .25); transition: transform 160ms var(--smc-ease); }
+.smc-seolite .smc-switch input:checked + .smc-switch-ui { background: var(--smc-blue); }
+.smc-seolite .smc-switch input:checked + .smc-switch-ui:after { transform: translateX(14px); }
+.smc-seolite .smc-switch input:focus-visible + .smc-switch-ui { outline: 2px solid var(--smc-blue); outline-offset: 2px; }
+.smc-seolite .smc-switch input:disabled + .smc-switch-ui { opacity: .5; }
 .smc-seolite.smc-ai-prompt .smc-ai-prompt-groups { display: flex; flex-wrap: wrap; gap: 16px 40px; }
 .smc-seolite.smc-ai-prompt fieldset { border: 0; padding: 0; margin: 0; }
 .smc-seolite.smc-ai-prompt legend { font-weight: 600; margin-bottom: 8px; }
-.smc-seolite.smc-ai-prompt fieldset label { display: block; margin-bottom: 6px; cursor: pointer; }
+.smc-seolite.smc-ai-prompt fieldset label { display: flex; margin-bottom: 6px; cursor: pointer; }
 .smc-seolite.smc-ai-prompt textarea { width: 100%; margin-top: 12px; font-family: monospace; font-size: 12px; }
 .smc-seolite.smc-ai-prompt h4 { margin: 20px 0 0; }
+
+/*
+ * Magento's own on/off checkboxes inside the panel (Use Default Value, create a redirect, FAQ default) look like
+ * .smc-switch. The native input stays (Magento hides it with opacity), so keyboard and screen reader keep working;
+ * the label's :before is the track and :after the knob. Scoped to the panel body: checkboxes elsewhere are untouched.
+ */
+.smc-seolite .smc-body .admin__control-checkbox + label { position: relative; display: inline-flex; align-items: center; min-height: 20px; padding: 0 0 0 42px; cursor: pointer; }
+.smc-seolite .smc-body .admin__control-checkbox + label:before { content: ""; position: absolute; left: 0; top: 50%; width: 34px; height: 20px; margin: -10px 0 0; box-sizing: border-box; border: 0; border-radius: 999px; background: #cfd8e3; transition: background-color 160ms ease; }
+.smc-seolite .smc-body .admin__control-checkbox + label:after,
+.smc-seolite .smc-body .admin__control-checkbox:checked + label:after { content: ""; position: absolute; left: 2px; top: 50%; width: 16px; height: 16px; margin: -8px 0 0; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(16 24 40 / .25); font-size: 0; transform: none; transition: transform 160ms var(--smc-ease); }
+.smc-seolite .smc-body .admin__control-checkbox:checked + label:before { border: 0; background: var(--smc-blue); }
+.smc-seolite .smc-body .admin__control-checkbox:checked + label:after { transform: translateX(14px); }
+.smc-seolite .smc-body .admin__control-checkbox:hover + label:before { border: 0; }
+.smc-seolite .smc-body .admin__control-checkbox:focus-visible + label:before { outline: 2px solid var(--smc-blue); outline-offset: 2px; }
+.smc-seolite .smc-body .admin__control-checkbox:disabled + label { opacity: .5; cursor: not-allowed; }
 
 /* Store view dropdown (CMS pages and Blog entries in several store views). */
 .smc-seolite .smc-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 14px; }
 .smc-seolite .smc-scope label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .smc-seolite .smc-scope small { color: var(--smc-ink-2); }
+
+/* A form field a value was just put in. Outside .smc-seolite on purpose: the product form fields are not inside the panel. */
+@keyframes smc-flash {
+    from { box-shadow: 0 0 0 3px rgb(23 178 106 / .55); background-color: rgb(23 178 106 / .12); }
+    to { box-shadow: 0 0 0 3px rgb(23 178 106 / 0); background-color: rgb(23 178 106 / 0); }
+}
+.smc-flash { border-radius: 6px; animation: smc-flash 1.2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+    .smc-flash { animation: none; box-shadow: 0 0 0 3px rgb(23 178 106 / .55); }
+}

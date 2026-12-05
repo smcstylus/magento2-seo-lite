@@ -52,6 +52,11 @@ class Suggestions
         'description' => ['description'],
         'short_description' => ['short_description'],
     ];
+    /** What the Content row does with the template and the current text: none = built-in tasks, template = the shop's
+     * instructions, adapt = those + the current text as source, keep = those + the current text kept as far as possible. */
+    public const TEMPLATE_MODES = ['none', 'template', 'adapt', 'keep'];
+    /** Fields whose current text the form may send. */
+    private const CURRENT_FIELDS = ['name', 'description', 'short_description'];
     /** AI template key => its name in the "template in use" line of the panel. */
     private const TEMPLATE_LABELS = [
         'meta_title' => 'SEO title',
@@ -81,6 +86,8 @@ class Suggestions
     private DraftImages $images;
     /** @var Emulation */
     private Emulation $emulation;
+    /** @var DynamicValues */
+    private DynamicValues $dynamicValues;
 
     /**
      * @param AiService $ai
@@ -92,6 +99,7 @@ class Suggestions
      * @param BackendUrl $backendUrl
      * @param DraftImages $images
      * @param Emulation $emulation
+     * @param DynamicValues $dynamicValues
      */
     public function __construct(
         AiService $ai,
@@ -102,7 +110,8 @@ class Suggestions
         ScopeConfigInterface $scopeConfig,
         BackendUrl $backendUrl,
         DraftImages $images,
-        Emulation $emulation
+        Emulation $emulation,
+        DynamicValues $dynamicValues
     ) {
         $this->ai = $ai;
         $this->aiSettings = $aiSettings;
@@ -113,6 +122,7 @@ class Suggestions
         $this->backendUrl = $backendUrl;
         $this->images = $images;
         $this->emulation = $emulation;
+        $this->dynamicValues = $dynamicValues;
     }
 
     /**
@@ -205,7 +215,7 @@ class Suggestions
     /**
      * @param array{type:string,id:int,store:int,action:string,provider:string,model:string,agent:int,name:string,current:array,reasoning?:string,template?:bool} $req
      *        template: send the store view's AI templates (products only; the Metadata row's switch)
-     * @return array{suggestions:array<string,list<string>>,limits:array,agent:string,provider:string,model:string,source:string}
+     * @return array{suggestions:array<string,list<string>>,warnings:list<string>,limits:array,agent:string,provider:string,model:string,source:string}
      * @throws AiException
      * @throws LocalizedException bad request, or the model answered with nothing usable
      */
@@ -255,7 +265,9 @@ class Suggestions
         if (!$suggestions) {
             throw new LocalizedException(__('The model did not return usable suggestions. Try again or pick another model.'));
         }
-        return ['suggestions' => $suggestions, 'limits' => ['max_title' => $agent['max_title'], 'max_description' => $agent['max_description']],
+        // Markers become the current plain value (product); on other entities they are reported, never left silent.
+        $converted = $this->dynamicValues->convertLists($suggestions, (string)$req['type'], (int)$req['id'], (int)$store->getId());
+        return ['suggestions' => $converted['lists'], 'warnings' => $converted['warnings'], 'limits' => ['max_title' => $agent['max_title'], 'max_description' => $agent['max_description']],
             'agent' => $agent['name'], 'provider' => $req['provider'], 'model' => $req['model'],
             'source' => $this->source(array_map(static fn ($k) => PromptBuilder::META_TEMPLATES[$k], $keys), $templates, $store)];
     }
@@ -265,7 +277,8 @@ class Suggestions
      * a draft (DraftApplier::clean()). Saves nothing: the editor puts a value in the form field and presses Save.
      * "all" asks for the three in one call; a key missing from that answer is asked again alone, once.
      *
-     * @param array{id:int,store:int,action:string,provider:string,model:string,agent:int,reasoning?:string,template?:bool} $req
+     * @param array{id:int,store:int,action:string,provider:string,model:string,agent:int,reasoning?:string,template?:bool,template_mode?:string,current?:array<string,string>} $req template_mode wins over the old
+     *        "template" flag (true = template); current = the form's text by field, used by adapt and keep
      * @return array{values:array<string,string>,agent:string,provider:string,model:string,source:string}
      * @throws AiException
      * @throws LocalizedException bad request, unsaved product, or the model answered with nothing usable
@@ -284,13 +297,19 @@ class Suggestions
         if ($context['name'] === '') {
             throw new LocalizedException(__('Save the product first: the AI reads its saved data.'));
         }
-        $templates = !empty($req['template']) ? $this->templates($sid) : [];
+        $mode = in_array($req['template_mode'] ?? '', self::TEMPLATE_MODES, true) ? $req['template_mode'] : (!empty($req['template']) ? 'template' : 'none');
+        $templates = $mode !== 'none' ? $this->templates($sid) : [];
+        $current = [];
+        foreach (self::CURRENT_FIELDS as $field) {
+            $current[$field] = (string)($req['current'][$field] ?? '');
+        }
+        $hasCurrent = in_array($mode, ['adapt', 'keep'], true) && array_filter(array_intersect_key($current, array_flip($fields)), static fn ($t) => trim($t) !== '');
         $locale = $this->locale($sid);
         $provider = $req['provider'] !== '' ? $req['provider'] : null;
         $model = $req['model'] !== '' ? $req['model'] : null;
         $options = ['temperature' => 0.7,
             'reasoning' => in_array($req['reasoning'] ?? '', Reasoning::VALUES, true) ? $req['reasoning'] : $this->config->aiReasoning()];
-        $call = fn (array $ask): array => $this->contentCall($ask, $req['id'], $sid, $agent, $context, $templates, $locale, $provider, $model, $options);
+        $call = fn (array $ask): array => $this->contentCall($ask, $req['id'], $sid, $agent, $context, $templates, $locale, $provider, $model, $options, $mode, $current);
         $answer = count($fields) > 1 ? $call($fields) : [];
         $values = [];
         foreach ($fields as $field) {
@@ -302,9 +321,12 @@ class Suggestions
         if (!$values) {
             throw new LocalizedException(__('The model did not return usable suggestions. Try again or pick another model.'));
         }
-        return ['values' => $values, 'agent' => (string)$agent['name'],
+        // Markers become spans (description) or plain text (name, short description) in the product's own store view.
+        $converted = $this->dynamicValues->convert($values, $req['id'], $sid);
+        return ['values' => $converted['values'], 'warnings' => $converted['warnings'], 'agent' => (string)$agent['name'],
             'provider' => (string)$provider, 'model' => (string)$model,
-            'source' => $this->source(array_map(static fn ($f) => PromptBuilder::SINGLE_FIELDS[$f], $fields), $templates, $store)];
+            'source' => $this->source(array_map(static fn ($f) => PromptBuilder::SINGLE_FIELDS[$f], $fields), $templates, $store,
+                in_array($mode, ['adapt', 'keep'], true) ? ($hasCurrent ? $mode : 'empty') : '')];
     }
 
     /**
@@ -320,13 +342,15 @@ class Suggestions
      * @param string|null $provider
      * @param string|null $model
      * @param array $options
+     * @param string $mode TEMPLATE_MODES
+     * @param array<string,string> $current the form's text by field (adapt, keep)
      * @return array<string,string> cleaned values by field ('' = unusable)
      * @throws AiException
      */
-    private function contentCall(array $fields, int $id, int $sid, array $agent, array $context, array $templates, string $locale, ?string $provider, ?string $model, array $options): array
+    private function contentCall(array $fields, int $id, int $sid, array $agent, array $context, array $templates, string $locale, ?string $provider, ?string $model, array $options, string $mode, array $current): array
     {
         $in = ['fields' => $fields, 'templates' => $templates, 'agent' => $agent, 'context' => $context, 'locale' => $locale,
-            'language' => $this->language($locale, 'en')];
+            'language' => $this->language($locale, 'en'), 'mode' => $mode, 'current' => $current];
         [$uris, $files] = in_array('description', $fields, true) ? $this->productImages($id, $sid, $this->config->aiDescriptionImages($sid)) : [[], []];
         $options['max_tokens'] = in_array('description', $fields, true) ? 3500 : 800;
         try {
@@ -385,9 +409,10 @@ class Suggestions
      * @param list<string> $keys template keys of the request
      * @param array<string,string> $templates those sent ([] = switch off)
      * @param \Magento\Store\Api\Data\StoreInterface $store
+     * @param string $current '' = not asked, adapt|keep = the current text was sent, empty = asked but there was none
      * @return string
      */
-    private function source(array $keys, array $templates, $store): string
+    private function source(array $keys, array $templates, $store, string $current = ''): string
     {
         $used = [];
         $builtIn = [];
@@ -404,6 +429,13 @@ class Suggestions
         }
         if ($builtIn) {
             $parts[] = (string)__('built-in: %1', implode(', ', $builtIn));
+        }
+        if ($current !== '') {
+            $parts[] = match ($current) {
+                'adapt' => (string)__('current text (adapted)'),
+                'keep' => (string)__('current text (kept as far as possible)'),
+                default => (string)__('current text empty, template only'),
+            };
         }
         return implode(' · ', $parts);
     }
