@@ -3,8 +3,8 @@
  * SMCstylus_SeoLite – Admin endpoint behind "Generate AI prompt" of the product panel: builds the prompt text for a
  * chat assistant (no AI call), or cleans the assistant's pasted answer for the form fields; saves nothing.
  *
- * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
- * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @author    Mihai-Călin SIMION <smcstylus@gmail.com> | https://www.smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai-Călin SIMION
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-seo-lite
  */

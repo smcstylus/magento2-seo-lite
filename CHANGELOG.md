@@ -3,6 +3,12 @@
 All notable changes to this module are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.11.1] - 2026-12-09
+
+### Changed
+
+- Author identity and contact details (name Mihai-Călin SIMION, smcstylus@gmail.com, www.smcstylus.com); single author.
+
 ## [1.11.0] - 2026-12-05
 
 Requires SMCstylus Main Core 1.30.2 (unchanged). Suggests SMCstylus ProductShortcodes 1.4.0 or later for the storefront values of dynamic values (soft: without it the fallback text shows).

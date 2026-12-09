@@ -3,8 +3,8 @@
  * SMCstylus_SeoLite – Stores > Configuration: on the four SEO sections, the module's tab bar (MainCore ModuleNav,
  * "Settings" active) and under it one tab per section the admin may open.
  *
- * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
- * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @author    Mihai-Călin SIMION <smcstylus@gmail.com> | https://www.smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai-Călin SIMION
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-seo-lite
  */

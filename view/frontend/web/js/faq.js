@@ -3,8 +3,8 @@
  * Listens in the capture phase and stops the click there, so a CMS block's own inline accordion script (bound to the
  * first .faq-acc of the page) never toggles the same item again; that block's own list then gets this handler.
  *
- * @author    Mihai Calin Simion <simion.mihai.calin@gmail.com> | https://smcstylus.com
- * @copyright Copyright (c) 2026 Mihai Calin Simion
+ * @author    Mihai-Călin SIMION <smcstylus@gmail.com> | https://www.smcstylus.com
+ * @copyright Copyright (c) 2026 Mihai-Călin SIMION
  * @license   MIT, see the LICENSE file
  * @link      https://github.com/smcstylus/magento2-seo-lite
  */
